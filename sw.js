@@ -1,5 +1,5 @@
-const version='6a283ac30900f2',prefix='liushi-hall-pages-',bucket=prefix+version;
-const scope=self.registration.scope,core=["assets/hall-06a24a2b4923.css", "assets/engine-10a22333a5cb.js", "assets/scene-c6877cb82a3f.bin", "assets/mesh-decoder-967922d03066.js", "assets/world-day-652a9a69c983.bin", "assets/woodland-autumn-18df3d029d2b.webp", "assets/sky-autumn-cloudy-1d5d132d84d7.webp", "assets/hall-map-d78a48770122.webp", "pictures/4d71d20b8f5602f6.webp", "manifest.webmanifest", "gallery.html", "index.html"],same=url=>new URL(url,scope).href;
+const version='9210cb313b4764',prefix='liushi-hall-pages-',bucket=prefix+version;
+const scope=self.registration.scope,core=["assets/hall-99416e3bd3c4.css", "assets/engine-334309a05087.js", "assets/scene-291384d4631e.bin", "assets/mesh-decoder-967922d03066.js", "assets/world-day-4e3bba6bf8b4.bin", "assets/woodland-autumn-ac2e24009e8d.webp", "assets/sky-autumn-cloudy-1d5d132d84d7.webp", "assets/hall-map-d78a48770122.webp", "pictures/4d71d20b8f5602f6.webp", "manifest.webmanifest", "gallery.html", "index.html"],same=url=>new URL(url,scope).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(bucket);
   // Warm from the HTTP cache built during the first visit. Store the shell last.
