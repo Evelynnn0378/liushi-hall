@@ -1,5 +1,5 @@
-const version='17eff15ca279f9',prefix='liushi-hall-pages-',bucket=prefix+version;
-const scope=self.registration.scope,core=["assets/hall-99416e3bd3c4.css", "assets/engine-32e68beff4a6.js", "assets/scene-f84670ed20dc.bin", "assets/landscape-day-032bf349b56b.bin", "assets/entry-court-day-d888c10d1b1d.bin", "assets/woodland-autumn-ac2e24009e8d.webp", "assets/sky-autumn-cloudy-1d5d132d84d7.webp", "assets/hall-map-d78a48770122.webp", "pictures/4d71d20b8f5602f6.webp", "manifest.webmanifest", "gallery.html", "index.html"],same=path=>new URL(path,scope).href;
+const version='31cd0bda81fb52',prefix='liushi-hall-pages-',bucket=prefix+version;
+const scope=self.registration.scope,core=["assets/engine-cd9b5ebee1c1.js", "index.html"],same=path=>new URL(path,scope).href;
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 
@@ -20,7 +20,7 @@ async function ensureOffline(){
   await parallel(necessary,async url=>{
     const key=same(url);
     if(await cache.match(key))return;
-    const request=url==='index.html'?same('assets/offline-shell-de9b3973b383.html'):key;
+    const request=url==='index.html'?same('assets/offline-shell-3ff4169d1631.html'):key;
     const response=await fetch(new Request(request,{cache:'force-cache'}));
     if(!response.ok)throw Error('资源载入失败');
     await cache.put(key,response);
