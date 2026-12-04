@@ -1,5 +1,30 @@
-const version='ee777ee34db150',prefix='liushi-hall-pages-',bucket=prefix+version;
+const version='55ef555ec6cbbf',prefix='liushi-hall-pages-',bucket=prefix+version;
 const scope=self.registration.scope,core=["assets/engine-f5e55d5f518f.js", "index.html"],same=path=>new URL(path,scope).href;
+const isMirrored=path=>/^assets\/[^?]+\.(?:js|css|bin|webp|png)$/.test(path);
+const mirrorRoot='https://gcore.jsdelivr.net/gh/Evelynnn0378/liushi-hall-web-assets@37fee8d8176ee0e88bb4186e6a3b5e287fff35df/';
+let mirrorRetryAt=0;
+async function fetchAsset(request, path) {
+  if (!mirrorRoot||!isMirrored(path)||Date.now()<mirrorRetryAt||request.headers.has('range')) return fetch(request);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
+  try {
+    const response=await fetch(new URL(path,mirrorRoot),{
+      signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'
+    });
+    if (response.ok) {
+      // Send a same-origin response to keep relative CSS URLs, WebGL images and cache keys intact.
+      const type=response.headers.get('content-type')||'application/octet-stream';
+      return new Response(response.body,{headers:{'Content-Type':type}});
+    }
+    response.body?.cancel().catch(()=>{});
+    if (response.status>=500) mirrorRetryAt=Date.now()+15000;
+  } catch {
+    mirrorRetryAt=Date.now()+15000;
+  } finally {
+    clearTimeout(timer);
+  }
+  return fetch(request);
+}
+
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 
@@ -21,7 +46,7 @@ async function ensureOffline(){
     const key=same(url);
     if(await cache.match(key))return;
     const request=url==='index.html'?same('assets/offline-shell-f44a393bd4f4.html'):key;
-    const response=await fetch(new Request(request,{cache:'force-cache'}));
+    const response=await fetchAsset(new Request(request,{cache:'force-cache'}),url);
     if(!response.ok)throw Error('资源载入失败');
     await cache.put(key,response);
   });
@@ -40,7 +65,7 @@ self.addEventListener('message',event=>{
       const u=new URL(raw,scope);
       if(!u.href.startsWith(same('assets/'))&&!u.href.startsWith(same('pictures/')))return;
       if(await cache.match(u.href))return;
-      try{await save(cache,u.href,await fetch(u.href,{cache:'force-cache'}))}catch{}
+      try{await save(cache,u.href,await fetchAsset(new Request(u.href,{cache:'force-cache'}),u.pathname.slice(new URL(scope).pathname.length)))}catch{}
     });
   })());
 });
@@ -66,7 +91,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(bucket),known=await cache.match(request)||await caches.match(request);
     if(known)return known;
-    const response=await fetch(request);
+    const response=await fetchAsset(request,path);
     if(response.ok)event.waitUntil(save(cache,request,response.clone()));
     return response;
   })());
