@@ -1,5 +1,5 @@
-const version='31cd0bda81fb52',prefix='liushi-hall-pages-',bucket=prefix+version;
-const scope=self.registration.scope,core=["assets/engine-cd9b5ebee1c1.js", "index.html"],same=path=>new URL(path,scope).href;
+const version='ee777ee34db150',prefix='liushi-hall-pages-',bucket=prefix+version;
+const scope=self.registration.scope,core=["assets/engine-f5e55d5f518f.js", "index.html"],same=path=>new URL(path,scope).href;
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 
@@ -20,7 +20,7 @@ async function ensureOffline(){
   await parallel(necessary,async url=>{
     const key=same(url);
     if(await cache.match(key))return;
-    const request=url==='index.html'?same('assets/offline-shell-3ff4169d1631.html'):key;
+    const request=url==='index.html'?same('assets/offline-shell-f44a393bd4f4.html'):key;
     const response=await fetch(new Request(request,{cache:'force-cache'}));
     if(!response.ok)throw Error('资源载入失败');
     await cache.put(key,response);

@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>流石会馆 · 场景工作台</title>
+  <meta name="theme-color" content="#285346"><meta name="description" content="在流石会馆的三湖、主殿和山林之间步行或飞行，游览四季晴雪。">
+    <meta name="hall-scene" content="assets/scene-f84670ed20dc.bin"><link rel="icon" href="assets/seal192-9893f6320d87.png"><link rel="apple-touch-icon" href="assets/seal192-9893f6320d87.png">
+    <link rel="manifest" href="manifest.webmanifest"><script>(() => {
+  const root=document.documentElement;
+  function layout(){
+    const w=innerWidth,h=innerHeight,phone=(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)&&Math.min(w,h)<960;
+    const rotate=phone&&h>w;
+    root.classList.toggle('hall-phone',phone);root.classList.toggle('hall-rotated',rotate);
+    root.style.setProperty('--play-w',(rotate?h:w)+'px');root.style.setProperty('--play-h',(rotate?w:h)+'px');
+  }
+  layout();addEventListener('resize',layout);addEventListener('orientationchange',layout);
+  window.visualViewport?.addEventListener('resize',layout);
+})();
+</script>
+
+    <script>(()=>{const v=new URLSearchParams(location.hash.slice(1)).get("view")||"court",p={"gate":"assets/entry-court-day-d888c10d1b1d.bin","reverse":"assets/entry-court-day-d888c10d1b1d.bin","court":"assets/entry-court-day-d888c10d1b1d.bin","courtHigh":"assets/entry-court-day-d888c10d1b1d.bin","lantern":"assets/entry-court-day-d888c10d1b1d.bin","burner":"assets/entry-court-day-d888c10d1b1d.bin","steps":"assets/entry-court-day-d888c10d1b1d.bin","hall":"assets/entry-court-day-d888c10d1b1d.bin","icon":"assets/entry-court-day-d888c10d1b1d.bin","caisson":"assets/entry-court-day-d888c10d1b1d.bin","candles":"assets/entry-court-day-d888c10d1b1d.bin","eaves":"assets/entry-court-day-d888c10d1b1d.bin","hallMark":"assets/entry-court-day-d888c10d1b1d.bin","plaque":"assets/entry-court-day-d888c10d1b1d.bin","balcony":"assets/entry-court-day-d888c10d1b1d.bin","alley":"assets/entry-west-day-3fa5968c6677.bin","sideRoom":"assets/entry-west-day-3fa5968c6677.bin","scroll":"assets/entry-west-day-3fa5968c6677.bin","porch":"assets/entry-west-day-3fa5968c6677.bin","stele":"assets/entry-west-day-3fa5968c6677.bin","steleRelief":"assets/entry-west-day-3fa5968c6677.bin","turtle":"assets/entry-west-day-3fa5968c6677.bin","broken":"assets/entry-west-day-3fa5968c6677.bin","reed":"assets/entry-west-day-3fa5968c6677.bin","trail":"assets/entry-west-day-3fa5968c6677.bin","stream":"assets/entry-west-day-3fa5968c6677.bin","root":"assets/entry-west-day-3fa5968c6677.bin","grove":"assets/entry-west-day-3fa5968c6677.bin","rootSnow":"assets/entry-west-day-3fa5968c6677.bin","round":"assets/entry-west-day-3fa5968c6677.bin","ridge":"assets/entry-ridge-day-5f3a71552d57.bin","overlook":"assets/entry-ridge-day-5f3a71552d57.bin","dusk":"assets/entry-ridge-day-5f3a71552d57.bin","lake":"assets/entry-lake-day-8be6495d5b82.bin","lakeAxis":"assets/entry-lake-day-8be6495d5b82.bin","lakeScreen":"assets/entry-lake-day-8be6495d5b82.bin","lakeStairs":"assets/entry-lake-day-8be6495d5b82.bin","lakeUpper":"assets/entry-lake-day-8be6495d5b82.bin","flower":"assets/entry-lake-day-8be6495d5b82.bin","lakeFront":"assets/entry-lake-day-8be6495d5b82.bin","lakeCorner":"assets/entry-lake-day-8be6495d5b82.bin","lakeWide":"assets/entry-lake-day-8be6495d5b82.bin","jetty":"assets/entry-lake-day-8be6495d5b82.bin","shore":"assets/entry-lake-day-8be6495d5b82.bin","roofLook":"assets/entry-lake-day-8be6495d5b82.bin","farHall":"assets/entry-lake-day-8be6495d5b82.bin","world":"assets/entry-court-day-d888c10d1b1d.bin","planAerial":"assets/entry-court-day-d888c10d1b1d.bin","canopy":"assets/entry-west-day-3fa5968c6677.bin","branchTop":"assets/entry-west-day-3fa5968c6677.bin","branchSide":"assets/entry-west-day-3fa5968c6677.bin","rearGalleries":"assets/entry-north-day-e2b221b902dd.bin","westCourt":"assets/entry-north-day-e2b221b902dd.bin","northCourt":"assets/entry-north-day-e2b221b902dd.bin","stoneRanks":"assets/entry-court-day-d888c10d1b1d.bin","festivalDoor":"assets/entry-north-day-e2b221b902dd.bin","eastBank":"assets/entry-court-day-d888c10d1b1d.bin","creekSource":"assets/entry-lake-day-8be6495d5b82.bin","lakeChain":"assets/entry-lake-day-8be6495d5b82.bin"};const link=document.createElement("link");link.rel="preload";link.as="fetch";link.crossOrigin="anonymous";link.href=p[v]||p.court;if(p[v]&&p[v]!==p.court)document.head.append(link);const season=new URLSearchParams(location.hash.slice(1)).get("season")||"autumn",image={"spring": "assets/woodland-spring-7c822a7842da.webp", "summer": "assets/woodland-summer-51b9153c1e4a.webp", "autumn": "assets/woodland-autumn-ac2e24009e8d.webp", "winter": "assets/woodland-winter-7ebf40437e78.webp"};const tree=document.createElement("link");tree.rel="preload";tree.as="image";tree.crossOrigin="anonymous";tree.href=image[season]||image.autumn;if(season!=="autumn")document.head.append(tree);})()</script><style>
+:root {
+  font-family: "Longyou Song", "Songti SC", STSong, serif;
+  color: #25372f; background: #ebeae0; font-synthesis: none;
+  --paper: #f8f7ef; --ink: #233930; --muted: #687770; --line: #d9ded0; --gold: #b98848;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button, a, input { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible, canvas:focus-visible { outline: 2px solid #c4883c; outline-offset: 3px; }
+button { border: 0; color: inherit; background: transparent; }
+.topbar {
+  height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  background: var(--paper); border-bottom: 1px solid var(--line); padding: 0 25px; position: relative; z-index: 2;
+}
+.identity { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.seal {
+  display: grid; place-items: center; width: 35px; height: 35px; border-radius: 9px;
+  color: #f2ead7; background: #285346; font-weight: 700; font-size: 24px;
+}
+.identity h1 { font-size: 21px; letter-spacing: .05em; margin: 0; }
+.brand-divider { padding: 0 5px; color: #a5875a; }
+.scene-tabs { display: flex; gap: 5px; padding: 4px; background: #eaece2; border-radius: 12px; }
+.scene-tabs button { font-size: 14px; border-radius: 8px; padding: 8px 19px; color: #5d6c65; white-space: nowrap; }
+.scene-tabs button.current { background: #275344; color: #fff9eb; box-shadow: 0 2px 5px #21382b23; }
+.toplinks { display: flex; gap: 13px; align-items: center; white-space: nowrap; font-size: 13px; }
+.toplinks a:hover, .aside-head a:hover { text-decoration: underline; }
+.toplinks button { color: #274d3b; border: 1px solid #c5cec0; border-radius: 8px; padding: 7px 12px; }
+#workspace { display: grid; grid-template-columns: minmax(0, 1fr) 332px; min-height: 420px; height: calc(100dvh - 68px); }
+#workspace.hide-tools { grid-template-columns: minmax(0, 1fr); }
+#workspace.hide-tools aside { display: none; }
+#stage { isolation: isolate; position: relative; min-width: 0; min-height: 0; background: #adcbd0; overflow: hidden; color: white; }
+#backdrop, #world, #transition { position: absolute; inset: 0; width: 100%; height: 100%; }
+#backdrop { z-index: -2; background-position: center; background-size: cover; }
+#world { z-index: -1; touch-action: none; display: block; outline-offset: -3px; cursor: grab; }
+#world[hidden] { display: none; }
+#world:active { cursor: grabbing; }
+#world.free-look { cursor: crosshair; }
+#transition { pointer-events: none; opacity: 0; transition: opacity .16s ease; background: #d8d5b9; }
+#transition.cover { opacity: 1; }
+.stage-heading {
+  position: absolute; top: 28px; left: 30px; pointer-events: none; color: #fcfaec;
+  text-shadow: 0 2px 14px #16332d, 0 0 40px #16332dc9, 0 1px 2px #19302dc0;
+}
+.stage-heading span { font-size: 13px; letter-spacing: .17em; }
+.stage-heading h2 { font-size: clamp(33px, 4.6vw, 68px); font-weight: 700; letter-spacing: .075em; margin: 6px 0 0; line-height: 1.08; }
+#stage.movable .stage-heading { display: none; }
+#stage.movable .park-tools { top: 24px; }
+.stage-actions { position: absolute; right: 24px; top: 24px; }
+.stage-actions button, #reset-view, .modes {
+  background: #122b24c9; border: 1px solid #f9f7df3b; color: #fbf7e7; border-radius: 9px;
+  backdrop-filter: blur(10px); box-shadow: 0 3px 14px #0b25252e;
+}
+.stage-actions button { width: 40px; height: 40px; font-size: 23px; line-height: 1; }
+.view-controls { display: flex; gap: 7px; position: absolute; left: 28px; bottom: 68px; }
+.modes { display: flex; gap: 3px; padding: 4px; }
+.modes button { padding: 6px 13px; border-radius: 6px; font-size: 13px; }
+.modes button[aria-pressed="true"] { background: #f1e9d0; color: #264537; }
+#reset-view { font-size: 13px; padding: 0 12px; }
+.stage-bottom {
+  position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; align-items: end; gap: 10px;
+  padding: 8px 24px 19px 28px; pointer-events: none;
+}
+#help { font-size: 12px; line-height: 1.4; padding: 7px 10px; color: #fff9e8; border-radius: 8px; background: #122b24cb; }
+#portal-hint { color: #fff1ce; font-size: 13px; background: #122b24d9; width: fit-content; border-radius: 8px; }
+#portal-hint:not(:empty) { padding: 7px 10px; margin: 0 0 63px; }
+#map-box { position: relative; width: 154px; aspect-ratio: 220/148; background: #142c25d9; border: 1px solid #f9f7df3d; border-radius: 10px; box-shadow: 0 2px 14px #17362c40; }
+#map-box span { position: absolute; right: 8px; top: 6px; font-size: 9px; color: #f2ecd6; letter-spacing: .07em; }
+#minimap { width: 100%; height: 100%; }
+#loader {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: #233e3a6b; color: #fffaf1; z-index: 3; text-align: center; padding: 24px;
+}
+#loader[hidden] { display: none; }
+#loader.error { inset: auto 24px 132px; min-height: 42px; border-radius: 9px; background: #213930e8; pointer-events: none; }
+#loader span { width: 13px; height: 13px; border: 2px solid #faf4dd61; border-top-color: #faf4dd; border-radius: 50%; animation: rotate 1s linear infinite; }
+#loader.error span { display: none; }
+@keyframes rotate { to { transform: rotate(360deg); } }
+.touch-pad { display: none; }
+#workspace-tools { min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); border-left: 1px solid #d3dbcd; }
+.aside-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 15px 10px; border-bottom: 1px solid #e2e6da; gap: 6px; }
+.aside-head a { font-size: 10px; white-space: nowrap; color: #6b795b; }
+.aside-tabs { display: flex; gap: 5px; }
+.aside-tabs button { font-size: 14px; font-weight: 650; padding: 8px 8px; border-bottom: 2px solid transparent; }
+.aside-tabs button[aria-pressed="true"] { color: #285344; border-bottom-color: #a9834f; }
+#gallery-panel, #control-panel { min-height: 0; flex: 1; overflow: auto; }
+.gallery-top { display: flex; justify-content: space-between; align-items: center; padding: 15px 16px 12px; font-size: 12px; color: var(--muted); }
+.filters { display: flex; gap: 5px; }
+.filters button { border: 1px solid #dbe1d5; font-size: 11px; border-radius: 6px; padding: 4px 6px; }
+.filters button[aria-pressed="true"] { background: #e2eade; color: #375a45; border-color: #c8dac8; }
+#image-list { padding: 0 15px 20px; display: grid; gap: 14px; }
+.image-card {
+  display: grid; padding: 0; text-align: left; align-items: stretch; width: 100%; overflow: hidden;
+  border-radius: 10px; border: 1px solid #d8e1d4; background: #fffdf5;
+}
+.image-card:hover { border-color: #a99566; box-shadow: 0 3px 12px #3b552523; }
+.image-card img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #dbe6dc; }
+.card-label { padding: 10px 11px; font-size: 13px; font-weight: 600; }
+.card-id { color: #748172; font-size: 10px; letter-spacing: .03em; padding-right: 7px; font-weight: 500; }
+#control-panel { padding: 18px 16px; }
+#control-panel[hidden], #gallery-panel[hidden] { display: none; }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 18px; font-size: 13px; }
+.slider input { grid-column: span 2; width: 100%; }
+input { accent-color: #32614e; }
+.slider output { font-variant-numeric: tabular-nums; color: #667d6d; }
+.toggle { display: flex; gap: 7px; align-items: center; font-size: 13px; margin: 13px 0; }
+.readout { background: #e9eee3; padding: 13px; border-radius: 9px; display: grid; gap: 5px; font-size: 11px; color: #5c6e66; margin: 17px 0 11px; }
+.readout strong { color: #284a3c; letter-spacing: .05em; font-size: 13px; font-family: ui-monospace, monospace; }
+#export-camera { width: 100%; background: #2b5546; color: #fff8e7; border-radius: 8px; padding: 9px; font-size: 13px; }
+dialog { width: min(1120px, 94vw); max-height: 94dvh; padding: 0; overflow: auto; border: 0; border-radius: 13px; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: #0b1c19d9; backdrop-filter: blur(5px); }
+.dialog-close { font-size: 24px; color: #fffbea; background: #122b24ce; position: absolute; top: 8px; right: 8px; width: 37px; height: 37px; border-radius: 8px; }
+#dialog-image { display: block; width: 100%; object-fit: contain; aspect-ratio: 16/9; max-height: 71dvh; background: #182925; }
+.dialog-info { padding: 13px 19px 17px; display: flex; gap: 10px 24px; align-items: start; justify-content: space-between; }
+.dialog-info h2 { margin: 0; font-size: 19px; }
+.dialog-info p { font-size: 13px; line-height: 1.6; color: var(--muted); margin: 7px 0 0; }
+.dialog-buttons { display: flex; align-items: center; gap: 14px; white-space: nowrap; font-size: 12px; }
+.dialog-buttons button { background: #275344; color: #fff8e7; border-radius: 8px; padding: 8px 10px; }
+@media (max-width: 1050px) {
+  #workspace { grid-template-columns: minmax(0, 1fr) 270px; }
+  .topbar { padding-inline: 15px; gap: 9px; }
+  .toplinks { gap: 7px; }
+}
+@media (max-width: 720px) {
+  .topbar { height: 58px; padding-inline: 9px; }
+  .identity { gap: 6px; }
+  .seal { width: 28px; height: 28px; font-size: 19px; }
+  .identity h1 { font-size: 14px; }
+  .brand-divider { padding: 0 2px; }
+  .scene-tabs { gap: 2px; }
+  .scene-tabs button { padding: 6px 7px; font-size: 11px; }
+  .toplinks a { display: none; }
+  .toplinks button { padding: 6px; font-size: 11px; }
+  #workspace { display: flex; flex-direction: column; height: auto; min-height: 0; }
+  #stage { height: 69dvh; min-height: 340px; }
+  #workspace.hide-tools #stage { height: calc(100dvh - 58px); }
+  #workspace-tools { overflow: visible; border-left: 0; }
+  #image-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .stage-heading { left: 14px; top: 16px; }
+  .stage-heading span { font-size: 11px; }
+  .stage-actions { right: 12px; top: 12px; }
+  .view-controls { left: 12px; bottom: 50px; }
+  .modes button { padding: 4px 7px; }
+  .stage-bottom { padding: 8px 10px 10px 12px; }
+  #map-box { width: 96px; }
+  #help { font-size: 10px; }
+  .dialog-info { flex-direction: column; }
+}
+@media (pointer: coarse) {
+  #stage.movable .touch-pad {
+    position: absolute; bottom: 110px; left: 13px; display: grid; grid-template-columns: repeat(3, 38px); gap: 3px;
+  }
+  .touch-pad button { height: 38px; background: #122b24c9; color: #fff7df; border-radius: 7px; touch-action: none; }
+  .touch-pad button:first-child { grid-column: 2; }
+  .touch-pad button:nth-child(2) { grid-column: 1; }
+  #portal-hint:not(:empty) { margin-bottom: 148px; }
+}
+
+#lift-call, #station-call { position:absolute; z-index:2; left:28px; bottom:122px; padding:9px 14px; color:#fff7db; background:#23443f; border:1px solid #c9c29b; border-radius:8px; }
+#lift-call[hidden], #station-call[hidden], [data-filter="sheet"][hidden], #match-camera[hidden] { display:none; }
+#lift-call kbd, #station-call kbd { margin-left:6px; font-size:10px; opacity:.84; }
+#lift-dialog { width:min(335px,88vw); padding:20px; border:1px solid #c4c8b6; border-radius:12px; background:#f5f2e7; color:#20392f; }
+#lift-dialog::backdrop { background:#11282277; }
+.lift-heading { display:flex; align-items:center; justify-content:space-between; }
+.lift-heading h3 { margin:0; font-size:20px; }
+#lift-close { font:23px/1 sans-serif; padding:4px 8px; }
+#lift-location { margin:9px 0 14px; font-size:13px; }
+#lift-stops { display:grid; gap:7px; }
+#lift-stops button { padding:10px; border:1px solid #c6cbbd; border-radius:6px; background:#e7eddd; color:#23443f; text-align:left; }
+#lift-stops button:disabled { opacity:.50; }
+@media(max-width:760px){ #lift-call { left:12px; bottom:152px; } }
+#station-dialog { width:min(410px,88vw); padding:26px; border:1px solid #b6a67f; border-radius:12px; background:#f6f1e2; color:#203a38; }
+#station-dialog h3 { margin:0; font-size:24px; color:#274841; }
+#station-location { margin:6px 0 18px; font-size:13px; color:#586a62; }
+.station-close { position:absolute; top:16px; right:18px; font:24px/1 sans-serif; padding:3px 6px; }
+#station-destinations { display:grid; gap:8px; }
+#station-destinations button { display:flex; align-items:center; justify-content:space-between; text-align:left; padding:11px 13px; border:1px solid #cbc9b2; border-radius:7px; background:#fffaf0; color:#214943; font-weight:650; }
+#station-destinations button:hover, #station-destinations button:focus-visible { border-color:#97713c; background:#ebead8; }
+#station-destinations span { font-size:12px; color:#695944; font-weight:500; }
+@media(max-width:760px){ #station-call { left:12px; bottom:152px; } }
+
+.park-tools {
+  position: absolute; left: 30px; top: clamp(117px, calc(70px + 4.6vw), 143px);
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 7px;
+  max-width: calc(100% - 58px); z-index: 1;
+}
+.park-tools[hidden], #lookout[hidden], #park-motion-control[hidden], [data-filter="season"][hidden] { display: none; }
+.season-select, #lookout {
+  border-radius: 9px; color: #fff9e7; background: #142b25de;
+  border: 1px solid #f9f7df50; box-shadow: 0 3px 14px #0b252536;
+  backdrop-filter: blur(12px);
+}
+.season-select { display: flex; align-items: center; padding: 4px; gap: 2px; }
+.season-select > span { color: #e5e8d8; padding-inline: 7px 6px; font-size: 11px; white-space: nowrap; }
+.season-select button { min-width: 35px; min-height: 32px; padding: 3px 8px; border-radius: 6px; font-size: 13px; }
+.season-select button:hover, #lookout:hover { background: #315745; }
+[data-season="spring"] { --season-swatch: #e8efb1; }
+[data-season="summer"] { --season-swatch: #bbddbb; }
+[data-season="autumn"] { --season-swatch: #f1cf9b; }
+[data-season="winter"] { --season-swatch: #d6e8f1; }
+.season-select button[aria-pressed="true"] { color: #1d382b; background: var(--season-swatch); font-weight: 650; }
+#lookout { min-height: 32px; padding: 6px 10px; font-size: 12px; }
+#lookout span { margin-left: 3px; color: #e3c589; }
+#lookout:disabled { opacity: .5; cursor: wait; }
+.gallery-top { gap: 6px; }
+#gallery-count { flex: 0 0 auto; }
+.filters { justify-content: flex-end; flex-wrap: wrap; }
+.season-chip {
+  display: inline-block; margin: 0 6px 0 0; border-radius: 4px; padding: 2px 5px;
+  background: var(--season-swatch); color: #284239; font-size: 11px; line-height: 1.3; white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .park-tools { left: 13px; top: 83px; max-width: calc(100% - 24px); }
+  #stage.movable .park-tools { top: 12px; max-width: calc(100% - 72px); }
+  .season-select button { min-height: 29px; min-width: 30px; padding: 3px 6px; }
+  .season-select > span { padding-inline: 5px 3px; }
+}
+@media (pointer: coarse) {
+  .season-select button { min-height: 37px; }
+}
+.image-card img { aspect-ratio: 2.376; object-fit: contain; }
+#dialog-image { aspect-ratio: 2.376; }
+#alternate-frames { display:flex; flex-wrap:wrap; gap:5px; }
+#alternate-frames button { padding:3px 7px; border:1px solid #c5cebf; border-radius:4px; font:11px ui-monospace,monospace; }
+#alternate-frames button[aria-pressed="true"] { background:#264f42; color:#f9f5e6; }
+#stage:not(.flying) [data-hold="q"], #stage:not(.flying) [data-hold="e"] { display:none; }
+@media(max-width:510px){.identity h1{font-size:13px}.scene-tabs button{padding:6px 5px;font-size:10px}.topbar{gap:4px}.identity{gap:3px}.stage-heading h2{font-size:31px}.identity .brand-divider{padding:0 2px}}
+
+.room-picker{position:relative;display:flex}
+#room-entrance{padding:4px 13px;min-height:38px;border-radius:9px;color:#fff9e7;background:#142b25de;border:1px solid #f9f7df50;box-shadow:0 3px 14px #0b252536;backdrop-filter:blur(12px);white-space:nowrap}
+#room-entrance:hover,#room-entrance[aria-expanded="true"]{background:#315745}
+@media(max-width:620px){.room-picker{position:static}#room-menu{inset-inline:auto;left:0}}
+#room-menu{position:absolute;z-index:16;top:calc(100% + 7px);right:0;min-width:184px;padding:5px;background:#f1f0e5;border:1px solid #bdc7b8;border-radius:5px;box-shadow:0 6px 22px #152e2c28}
+#room-menu:not([hidden]){display:grid}
+#room-menu button{background:transparent;color:#294639;border:0;text-align:left;padding:7px 12px;width:100%;white-space:nowrap}
+#room-menu button:hover,#room-menu button:focus-visible{background:#dbe4d4;color:#173e30}
+@media(max-width:620px){.park-tools{gap:4px}.park-tools>button,#room-entrance{padding-inline:6px}}
+
+#map-box{display:block;pointer-events:auto;width:clamp(132px,12.6vw,191px);aspect-ratio:234/263;padding:0;overflow:hidden;line-height:0;border:2px solid #ece7cfb0;border-radius:6px;background:#dce0c9;box-shadow:0 3px 17px #102c2570;cursor:zoom-in}
+#map-box[hidden]{display:none}
+#map-box:hover,#map-box:focus-visible{border-color:#fff4cd}
+#map-box span{top:auto;right:4px;bottom:4px;padding:4px 6px;border-radius:3px;font-size:10px;line-height:1;color:#faf2d6;background:#284437de}
+#minimap{display:block}
+#atlas-dialog{padding:0;width:min(92vw,70vh,720px);max-width:94vw;max-height:95dvh;color:#29483b;background:#efefdf;border:1px solid #98a48c;border-radius:8px;box-shadow:0 12px 65px #15282080}
+#atlas-dialog::backdrop{background:#10271fcc}
+#atlas-dialog header,#atlas-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 16px}
+#atlas-dialog h2{margin:0;font-size:23px}
+#atlas-position,#atlas-dialog footer{font-size:12px;line-height:1.5}
+#atlas-position{margin:2px 0 0;color:#647363;font-family:ui-monospace,monospace}
+#atlas-close{font-size:27px;line-height:1.15;padding:3px 8px;color:#405849}
+#atlas-dialog footer a{color:#315844;text-underline-offset:3px}
+.atlas-sheet{display:grid;place-items:center;background:#dce0ca;border-block:1px solid #aeb9a0}
+#atlas-large{display:block;width:auto;max-width:100%;max-height:74dvh;object-fit:contain}
+#room-menu{max-height:min(56vh,390px);overflow:auto}
+@media(max-width:720px){#map-box{width:102px}#map-box span{font-size:8px}#atlas-dialog{width:min(95vw,67vh)}}
+@media(max-height:520px){#map-box{width:88px}#atlas-dialog header,#atlas-dialog footer{padding:4px 10px}#atlas-large{max-height:68dvh}}
+.climate-picker{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.park-tools{align-items:flex-start}
+.weather-select [hidden]{display:none!important}
+.weather-select button{white-space:nowrap}
+@media(max-width:620px){.climate-picker{gap:2px}.weather-select{padding:2px}.weather-select button{padding-inline:5px}}
+#app-shell{width:100%;height:100dvh}
+#world{opacity:0}#stage:has(#loader[hidden]) #world{opacity:1}
+#loader.error{pointer-events:auto;flex-wrap:wrap}#loader.error :is(button,a){padding:7px 12px;border-radius:5px;background:#f3ecd8;color:#24443a}
+#hall-stick{display:none}
+.quality-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;color:var(--ink);font-size:14px}
+.quality-pick select{font:inherit;border:1px solid #aeb9a8;border-radius:5px;color:inherit;background:#f7f7ee;padding:5px}
+html.hall-phone,html.hall-phone body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;color-scheme:light}
+.hall-phone #app-shell{position:fixed;top:0;left:0;width:var(--play-w);height:var(--play-h);overflow:hidden}
+.hall-rotated #app-shell{left:100%;transform-origin:0 0;transform:rotate(90deg)}
+.hall-phone .topbar{height:40px;min-height:40px;gap:5px;flex-wrap:nowrap;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+.hall-phone .identity{gap:6px}.hall-phone .identity h1{font-size:14px}.hall-phone .identity .seal{width:26px;height:26px;font-size:18px;border-radius:6px}
+.hall-phone .scene-tabs{order:0;width:auto;flex:none;justify-content:center;padding:2px;gap:2px}.hall-phone .scene-tabs button{flex:none;padding:5px 9px;font-size:11px}
+.hall-phone .toplinks a{display:none}.hall-phone #toggle-panel{font-size:12px;min-width:42px;padding:4px 8px}
+.hall-phone #workspace{display:block;position:relative;height:calc(var(--play-h) - 40px);min-height:0}
+.hall-phone #stage{width:100%;height:100%;min-height:0}
+.hall-phone #workspace-tools{position:absolute;z-index:8;right:0;top:0;bottom:0;width:min(290px,42%);overflow:hidden;box-shadow:-5px 0 20px #152e2c40}
+.hall-phone #workspace.hide-tools #workspace-tools{display:none}
+.hall-phone #gallery-panel,.hall-phone #control-panel{min-height:0;overflow:auto;overscroll-behavior:contain}
+.hall-phone .stage-heading{top:12px;left:14px}.hall-phone .stage-heading h2{font-size:24px;margin:3px 0}.hall-phone .stage-heading span{font-size:9px}
+.hall-phone .stage-actions{top:8px;right:max(9px,env(safe-area-inset-right))}.hall-phone .stage-actions button{height:34px;width:34px;font-size:21px}
+.hall-phone #stage .park-tools{left:auto;right:54px;top:7px;max-width:64%;gap:4px;align-items:flex-start}
+.hall-phone #stage .climate-picker{gap:2px}.hall-phone .season-select{padding:2px}.hall-phone .season-select>span{display:none}
+.hall-phone .season-select button{padding:5px 7px;font-size:11px}.hall-phone #stage #lookout,.hall-phone #room-entrance{min-height:27px;height:27px;font-size:11px;padding:2px 7px}
+.hall-phone .room-picker{position:relative}.hall-phone #room-menu{left:auto;right:0;max-height:calc(var(--play-h) - 100px);overflow-y:auto}
+.hall-phone .view-controls{left:12px;bottom:10px;gap:4px}.hall-phone .modes{padding:2px;gap:0}.hall-phone .modes button,.hall-phone #reset-view{padding:6px 9px;font-size:11px}
+.hall-phone .stage-bottom{padding:0;display:block}.hall-phone #help{display:none}.hall-phone #portal-hint:not(:empty){position:absolute;left:160px;bottom:12px;margin:0;font-size:11px}
+.hall-phone #map-box{position:absolute;bottom:8px;right:max(10px,env(safe-area-inset-right));width:clamp(57px,calc(var(--play-h)*.20),85px)}
+.hall-phone #map-box span{bottom:2px;font-size:8px;padding:3px}
+.hall-phone #stage.movable #hall-stick{display:block;position:absolute;left:max(23px,env(safe-area-inset-left));bottom:50px;width:75px;height:75px;border:1px solid #fff9dc8f;background:#19352c78;border-radius:50%;touch-action:none;user-select:none}
+#hall-stick span{position:absolute;left:50%;top:50%;width:29px;height:29px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #fffae6aa;background:#f2eddb9e;pointer-events:none}
+.hall-phone #stage .touch-pad{display:none}.hall-phone #stage.flying .touch-pad{position:absolute;left:110px;bottom:57px;right:auto;display:flex;grid-template-columns:none;gap:4px}
+.hall-phone .touch-pad [data-hold]{display:none}.hall-phone #stage.flying .touch-pad :is([data-hold=e],[data-hold=q]){display:block;width:36px;height:36px;padding:0}
+.hall-phone dialog[open]{position:fixed;inset:auto;margin:0;top:50%;left:50%;transform:translate(-50%,-50%);max-width:calc(var(--play-w) - 18px);max-height:calc(var(--play-h) - 14px);overflow:auto}
+.hall-rotated dialog[open]{transform:translate(-50%,-50%) rotate(90deg)}
+.hall-phone #atlas-dialog{width:calc(var(--play-h)*.87)}.hall-phone #atlas-large{max-height:calc(var(--play-h) - 110px)}
+.hall-phone #image-dialog{width:min(740px,calc(var(--play-w) - 40px))}.hall-phone #dialog-image{max-height:calc(var(--play-h) - 130px)}
+.hall-phone .dialog-info{padding:6px 10px}.hall-phone #atlas-dialog header,.hall-phone #atlas-dialog footer{padding:4px 8px}
+.hall-phone #loader{font-size:13px}
+.hall-phone #workspace.hide-tools #stage{height:100%}
+
+.weather-select button[aria-pressed=true]{background:#efe9d5;color:#244536}
+#quality-gate{width:min(445px,91vw);padding:25px 27px 23px;border:1px solid #b8c1ad;border-radius:12px;background:#f5f3e8;color:#244538;box-shadow:0 20px 80px #16292066}
+#quality-gate::backdrop{background:#16271fe0;background:linear-gradient(125deg,#15251ab8,#13231bd9)}
+#quality-title{font-size:25px;margin:0 0 10px;outline:none}#quality-description,#quality-status{font-size:14px;line-height:1.65;color:#45594b}
+#quality-description{margin:0 0 18px}.pack-size{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 0;border-block:1px solid #c6ccbd;font-size:14px}
+.pack-size strong{color:#244d3f;font:600 16px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#quality-transfer{margin-top:14px}#quality-progress{appearance:none;display:block;width:100%;height:6px;accent-color:#315747;border:0;border-radius:4px;background:#d4d9cb}
+#quality-progress::-webkit-progress-bar{background:#d4d9cb;border-radius:4px}#quality-progress::-webkit-progress-value{background:#315747;border-radius:4px}#quality-progress::-moz-progress-bar{background:#315747}
+#quality-amount{display:block;margin-top:5px;font:12px system-ui,sans-serif;color:#4f6555}#quality-status{margin:8px 0}#quality-status:empty{display:none}
+.pack-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:19px}.pack-actions button{font:inherit;font-size:14px;padding:9px 13px;border-radius:6px;border:1px solid #a8b6a6;background:#f5f3e8;color:#244538;cursor:pointer}
+.pack-actions #quality-original{background:#285346;color:#fcf7e4;border-color:#285346}.pack-actions button:disabled{opacity:.66;cursor:wait}.pack-actions #quality-pause{border-color:transparent;padding-inline:4px}
+#quality-gate [hidden]{display:none}.hall-phone #quality-gate{width:min(445px,calc(var(--play-w) - 24px));padding:16px 20px}
+
+#backdrop{background-image:url("data:image/webp;base64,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")}</style>
+    <script defer crossorigin="anonymous" src="assets/engine-f5e55d5f518f.js"></script>
+</head>
+<body><div id="app-shell">
+  <header class="topbar">
+    <div class="identity"><span class="seal" aria-hidden="true">流</span><h1>流石会馆<span class="brand-divider">·</span>场景工作台</h1></div>
+    <nav aria-label="场景" class="scene-tabs">
+      <button type="button" data-world="hall" class="current" aria-pressed="true">会馆中轴</button>
+      <button type="button" data-world="grove" aria-pressed="false">林径碑林</button>
+      <button type="button" data-world="lake" aria-pressed="false">湖心楼阁</button>
+      <button type="button" data-world="ridge" aria-pressed="false">外围山域</button>
+    </nav>
+    <div class="toplinks">
+      <a href="https://github.com/Evelynnn0378/liushi-hall" target="_blank" rel="noopener">项目</a>
+      <button type="button" id="toggle-panel" aria-controls="workspace-tools" aria-expanded="true">调试</button>
+    </div>
+  </header>
+  <main id="workspace">
+    <section id="stage" aria-label="三维场景展示">
+      <div id="backdrop" aria-hidden="true"></div>
+      <canvas id="world" tabindex="0" aria-label="三维画面。点击进入滑动转向，按 Esc 返回面板。滚轮或双指捏合缩放。"></canvas>
+      <div id="transition" aria-hidden="true"></div>
+      <div class="stage-heading">
+        <span id="world-lede">芦塘与石径 · 流石会馆</span>
+        <h2 id="world-title">殿前石坪</h2>
+      </div>
+      <div class="stage-actions">
+        <button id="fullscreen" type="button" title="切换全屏" aria-label="切换全屏">⛶</button>
+      </div>
+      <div id="park-tools" class="park-tools">
+        <div class="climate-picker">
+        <div class="season-select" role="group" aria-label="山域四季">
+          <span aria-hidden="true">季节</span>
+          <button type="button" data-season="spring" aria-label="春季" aria-pressed="false">春</button>
+          <button type="button" data-season="summer" aria-label="夏季" aria-pressed="false">夏</button>
+          <button type="button" data-season="autumn" aria-label="秋季" aria-pressed="true">秋</button>
+          <button type="button" data-season="winter" aria-label="冬季" aria-pressed="false">冬</button>
+        </div>
+          <div class="season-select weather-select" role="group" aria-label="天气">
+            <span aria-hidden="true">天气</span>
+            <button type="button" data-weather="sunny" aria-pressed="false">晴天</button>
+            <button type="button" data-weather="cloudy" aria-pressed="true">阴天</button>
+          </div>
+        </div>
+        <button type="button" id="lookout" title="在古树实景切换侧仰和斜俯机位">枝叶细看 <span aria-hidden="true">↗</span></button>
+        <div class="room-picker">
+          <button type="button" id="room-entrance" aria-expanded="false" aria-controls="room-menu">房间入口</button>
+          <div id="room-menu" hidden aria-label="从门外步行"></div>
+        </div>
+      </div>
+      <div class="view-controls">
+        <div class="modes" aria-label="相机模式">
+          <button type="button" data-mode="orbit" aria-pressed="true">环视</button>
+          <button type="button" data-mode="walk" aria-pressed="false">步行</button>
+          <button type="button" data-mode="fly" aria-pressed="false">飞行</button>
+        </div>
+        <button type="button" id="reset-view" title="重置当前相机">重置</button>
+      </div>
+      <div class="stage-bottom">
+        <div>
+          <div id="portal-hint" role="status"></div>
+          <div id="help">点画面后滑动转向　滚轮或双指捏合缩放</div>
+        </div>
+        <button type="button" id="map-box" aria-label="展开流石会馆舆图" aria-haspopup="dialog" title="展开会馆舆图">
+          <canvas id="minimap" width="396" height="445" aria-label="会馆总图与所在方位"></canvas>
+          <span aria-hidden="true">会馆舆图　⤢</span>
+        </button>
+      </div>
+      <div id="hall-stick" role="group" aria-label="移动摇杆"><span></span></div><div class="touch-pad" aria-label="移动">
+        <button type="button" data-hold="w" aria-label="前进">↑</button>
+        <button type="button" data-hold="a" aria-label="向左">←</button>
+        <button type="button" data-hold="s" aria-label="后退">↓</button>
+        <button type="button" data-hold="d" aria-label="向右">→</button>
+        <button type="button" data-hold="e" aria-label="上升">升</button><button type="button" data-hold="q" aria-label="下降">降</button>
+      </div>
+      <div id="loader" role="status"><span></span><b>正在载入三维场景</b></div>
+    </section>
+    <aside id="workspace-tools" aria-label="设定图和场景调试">
+      <div class="aside-head">
+        <div class="aside-tabs" role="group" aria-label="工作台面板">
+          <button id="show-views" type="button" aria-pressed="true">设定图</button>
+          <button id="show-controls" type="button" aria-pressed="false">场景调试</button>
+        </div>
+        <a href="gallery.html" target="_blank" rel="noopener" title="查看原帧、互补图、建模机位和空间推定">全片复核 ↗</a>
+      </div>
+      <div id="gallery-panel">
+        <div class="gallery-top">
+          <div id="gallery-count"></div>
+          <div class="filters" aria-label="设定图分类">
+            <button type="button" data-filter="all" aria-pressed="true">全部</button>
+            <button type="button" data-filter="wide" aria-pressed="false">整景</button>
+            <button type="button" data-filter="detail" aria-pressed="false">构件</button>
+            <button type="button" data-filter="season" aria-pressed="false">四季</button>
+            <button type="button" data-filter="sheet" aria-pressed="false" hidden>尺度</button>
+          </div>
+        </div>
+        <div id="image-list"></div>
+      </div>
+      <div id="control-panel" hidden><label class="quality-pick">画质<select id="hall-quality"><option value="auto">自动</option><option value="saver">省流量</option><option value="fine">精细</option><option value="original">原画质（本地精度）</option></select></label>
+        <label class="slider"><span>视场角</span><output id="fov-value"></output><input id="fov" type="range" min="10" max="120" step="1" value="54"></label>
+        <label class="slider"><span>步行速度</span><output id="speed-value"></output><input id="speed" type="range" min=".5" max="12" step=".25" value="3.25"></label>
+        <label class="slider"><span>飞行速度</span><output id="flight-value"></output><input id="flight" type="range" min="1" max="85" step="1" value="15"></label>
+        <label class="slider"><span>视角灵敏度</span><output id="turn-value"></output><input id="turn" type="range" min="30" max="110" step="5" value="60"></label>
+        <label class="slider"><span>曝光</span><output id="exposure-value"></output><input id="exposure" type="range" min="-.85" max="1" step=".05" value="0"></label>
+        <label class="toggle"><input id="fog" type="checkbox" checked>远景空气透视</label>
+        <label class="toggle"><input id="textures" type="checkbox" checked>表面纹理</label>
+        <label class="toggle"><input id="shadows" type="checkbox" checked>实时阴影</label>
+        <label class="toggle"><input id="reflections" type="checkbox" checked>会馆水面反射</label>
+        <label class="toggle"><input id="show-map" type="checkbox" checked>显示路线小地图</label>
+
+        <div class="readout"><span>相机坐标（米）</span><strong id="coordinates">—</strong><span id="performance">—</span></div>
+        <button type="button" id="export-camera">导出当前相机 JSON</button>
+      </div>
+    </aside>
+  </main>
+  </div><dialog id="atlas-dialog" aria-labelledby="atlas-title">
+    <header><div><h2 id="atlas-title">会馆舆图</h2><p id="atlas-position"></p></div><button type="button" id="atlas-close" aria-label="关闭会馆舆图">×</button></header>
+    <div class="atlas-sheet"><canvas id="atlas-large" width="936" height="1052" aria-label="三湖、建筑与廊道全图"></canvas></div>
+    <footer><span>▲ 当前位置与朝向</span><a href="assets/hall-plan-8d7fce535303.webp" target="_blank" rel="noopener">查看图例与比例尺 ↗</a></footer>
+  </dialog>
+  <dialog id="image-dialog" aria-labelledby="dialog-title">
+    <form method="dialog"><button class="dialog-close" aria-label="关闭设定图">×</button></form>
+    <img id="dialog-image" alt="">
+    <div class="dialog-info">
+      <div><h2 id="dialog-title"></h2><p id="dialog-caption"></p><p id="alternate-frames"></p></div>
+      <div class="dialog-buttons"><button id="match-camera" type="button">切换至此三维机位</button><a id="open-image" target="_blank" rel="noopener">打开原图 ↗</a></div>
+    </div>
+  </dialog>
+  <noscript>请启用 JavaScript 后再打开标注和交互场景。<a href="gallery.html">浏览场景图</a>。</noscript>
+<dialog id="quality-gate" aria-labelledby="quality-title" aria-describedby="quality-description">
+  <h2 id="quality-title" tabindex="-1">选择游览画质</h2>
+  <p id="quality-description">原画质使用与电脑本地版相同的模型和贴图。轻量版可直接进入，靠近建筑时逐步加载细节。</p>
+  <div class="pack-size"><span>原画质资源包</span><strong>75.3 MB</strong></div>
+  <div id="quality-transfer" hidden><progress id="quality-progress" aria-label="资源包下载进度" value="0" max="1"></progress><span id="quality-amount"></span></div>
+  <p id="quality-status" role="status"></p>
+  <div class="pack-actions"><button type="button" id="quality-original">下载并使用原画质</button><button type="button" id="quality-lite">进入轻量版</button><button type="button" id="quality-pause" hidden>暂停下载</button></div>
+</dialog>
+<script type="application/json" id="original-index">{"bytes":75326591,"parts":[{"url":"original/32d9dc9e2403720e808e5a474ad5f09fa37d730ff7198a4423cb3a5626915ff8.bin","bytes":3145728,"sha256":"32d9dc9e2403720e808e5a474ad5f09fa37d730ff7198a4423cb3a5626915ff8"},{"url":"original/55d4f39491d51f586c97bd0f471d81f5dd4bbe8ebd7854660896e22aab380115.bin","bytes":3145728,"sha256":"55d4f39491d51f586c97bd0f471d81f5dd4bbe8ebd7854660896e22aab380115"},{"url":"original/965e92e2a93f2fd09287c5bb426ad56a067834aa2f4b01c9b172bdfe6d5f7d14.bin","bytes":3145728,"sha256":"965e92e2a93f2fd09287c5bb426ad56a067834aa2f4b01c9b172bdfe6d5f7d14"},{"url":"original/cda07ca561d1e02730ca27d206aea471e81fddc7dc43f317843caccbf960676d.bin","bytes":3145728,"sha256":"cda07ca561d1e02730ca27d206aea471e81fddc7dc43f317843caccbf960676d"},{"url":"original/cd1131a2b3d67cad9c4d7d7fbef967243d9ea9667fa23fb42f2522a630b7f4a5.bin","bytes":2432898,"sha256":"cd1131a2b3d67cad9c4d7d7fbef967243d9ea9667fa23fb42f2522a630b7f4a5"},{"url":"original/97ad16381044ef7114b97880f9f90eab291397fdfc70081a03622a7f3e886ddd.bin","bytes":3145728,"sha256":"97ad16381044ef7114b97880f9f90eab291397fdfc70081a03622a7f3e886ddd"},{"url":"original/0d3f1a97e13bdf742e87b7ea130bed211f9b4747fa42a9b7169e625ed097ad61.bin","bytes":3145728,"sha256":"0d3f1a97e13bdf742e87b7ea130bed211f9b4747fa42a9b7169e625ed097ad61"},{"url":"original/e081bea0f25e61b22c93c6311eb42d41e788faad7a9523f1b467d860f24019e2.bin","bytes":3145728,"sha256":"e081bea0f25e61b22c93c6311eb42d41e788faad7a9523f1b467d860f24019e2"},{"url":"original/bf419fcbec850a7ac5ef51847d123bf8d17e972fbeb8fe06d1e157fbff5ad0ab.bin","bytes":3145728,"sha256":"bf419fcbec850a7ac5ef51847d123bf8d17e972fbeb8fe06d1e157fbff5ad0ab"},{"url":"original/356dc1a585d5f9801f252455969a18bd4ce8f29674f4dc1ca151de71fa3366f9.bin","bytes":3145728,"sha256":"356dc1a585d5f9801f252455969a18bd4ce8f29674f4dc1ca151de71fa3366f9"},{"url":"original/a09e44003970ed12250fcd49e091690900737aefaae15ceeacbb2541cda486a9.bin","bytes":3145728,"sha256":"a09e44003970ed12250fcd49e091690900737aefaae15ceeacbb2541cda486a9"},{"url":"original/1150eb8d5463c1c674faa8163e2e99233b6d5d6ff50ff40cd70260946015dada.bin","bytes":3145728,"sha256":"1150eb8d5463c1c674faa8163e2e99233b6d5d6ff50ff40cd70260946015dada"},{"url":"original/54287319c39d10a279546cbfea753f5fc061e6a2470b284366ef0338d6c54484.bin","bytes":3145728,"sha256":"54287319c39d10a279546cbfea753f5fc061e6a2470b284366ef0338d6c54484"},{"url":"original/4fb873474371029fe4003c42bbe904a5646300531897da220ef4b3c50e50b9e7.bin","bytes":3145728,"sha256":"4fb873474371029fe4003c42bbe904a5646300531897da220ef4b3c50e50b9e7"},{"url":"original/5059c4bb1cde9bc024560fe7b937bdf1fef78f66e6d367c7220e0930ccbbc2c8.bin","bytes":3145728,"sha256":"5059c4bb1cde9bc024560fe7b937bdf1fef78f66e6d367c7220e0930ccbbc2c8"},{"url":"original/bad569fb12b7ce0df89e174892079f002304bc3e8b12cc3f5ace037b6a395d05.bin","bytes":3145728,"sha256":"bad569fb12b7ce0df89e174892079f002304bc3e8b12cc3f5ace037b6a395d05"},{"url":"original/39a0e71008683a7f49f8680d5c6d13645dfdec56a0ed4ed081279272215b3c27.bin","bytes":3145728,"sha256":"39a0e71008683a7f49f8680d5c6d13645dfdec56a0ed4ed081279272215b3c27"},{"url":"original/461ad28053010267f3256191634cf76811e0bb2aa44cd0ff66c476b3639f04c4.bin","bytes":3145728,"sha256":"461ad28053010267f3256191634cf76811e0bb2aa44cd0ff66c476b3639f04c4"},{"url":"original/3ee0e8a7ab581a9bd9f9a210ae68a2f347f96fb58a0b484fecb2347eb1dbc77f.bin","bytes":3145728,"sha256":"3ee0e8a7ab581a9bd9f9a210ae68a2f347f96fb58a0b484fecb2347eb1dbc77f"},{"url":"original/f9c323627b32028b5eec9845a68f042c10c965490cbc6126516e881dd5829888.bin","bytes":3145728,"sha256":"f9c323627b32028b5eec9845a68f042c10c965490cbc6126516e881dd5829888"},{"url":"original/bf3a08b3e913c5517504ca12559284babb8a6aee43475dae33ea5fff5e5401dd.bin","bytes":3145728,"sha256":"bf3a08b3e913c5517504ca12559284babb8a6aee43475dae33ea5fff5e5401dd"},{"url":"original/21ce57742ca2e92caf9f706c61fed0726e01f3f808bd9281120535c598814b5f.bin","bytes":3145728,"sha256":"21ce57742ca2e92caf9f706c61fed0726e01f3f808bd9281120535c598814b5f"},{"url":"original/40120a7b74682cb8bd1ba1120c6b9adc6bc229263a5d94d78fa92f6e1ab53476.bin","bytes":3145728,"sha256":"40120a7b74682cb8bd1ba1120c6b9adc6bc229263a5d94d78fa92f6e1ab53476"},{"url":"original/ff6059c7471fcf1f480e84e0616e1c6db0fe31da71e1e3d8d95f655cb2da0119.bin","bytes":3145728,"sha256":"ff6059c7471fcf1f480e84e0616e1c6db0fe31da71e1e3d8d95f655cb2da0119"},{"url":"original/52778e575cab71e911eaec2d1f3877eb8f48f441edeae31f60c5e1bdf5cab206.bin","bytes":541949,"sha256":"52778e575cab71e911eaec2d1f3877eb8f48f441edeae31f60c5e1bdf5cab206"}],"scene":[0,420012],"textures":{"map7":[420012,32279,"image/jpeg"],"map2":[452291,28986,"image/jpeg"],"map9":[481277,24240,"image/jpeg"],"map4":[505517,42694,"image/jpeg"],"map8":[548211,28724,"image/jpeg"],"map1":[576935,37634,"image/jpeg"],"map6":[614569,21897,"image/jpeg"],"map5":[636466,45735,"image/jpeg"],"map3":[682201,23371,"image/jpeg"],"treeWood":[705572,163914,"image/jpeg"],"treeVeil":[869486,495007,"image/png"],"treeFrost":[1364493,561057,"image/png"],"AUT":[1925550,41609,"image/jpeg"],"WIN":[1967159,42233,"image/jpeg"],"DUSK":[2009392,40265,"image/jpeg"],"spring-sunny":[2049657,40116,"image/jpeg"],"spring-cloudy":[2089773,38303,"image/jpeg"],"summer-sunny":[2128076,41457,"image/jpeg"],"summer-cloudy":[2169533,38123,"image/jpeg"],"autumn-sunny":[2207656,40840,"image/jpeg"],"autumn-cloudy":[2248496,41609,"image/jpeg"],"winter-sunny":[2290105,39353,"image/jpeg"],"winter-cloudy":[2329458,34238,"image/jpeg"],"snowCoverRestored":[2363696,1596468,"image/png"],"snowCoverRuined":[3960164,1596461,"image/png"],"festivalPrint":[5556625,146437,"image/jpeg"],"altarWood-base.jpg":[5703062,780120,"image/jpeg"],"altarWood-rough.jpg":[6483182,3855093,"image/png"],"altarWood-normal.png":[10338275,1155425,"image/png"],"mingwang-base.jpg":[11493700,492595,"image/jpeg"],"mingwang-rough.png":[11986295,2737732,"image/png"],"mingwang-normal.jpg":[14724027,291783,"image/jpeg"]},"meshes":[[15015810,49849,1],[15065659,1649,1],[15067308,3529,1],[15070837,43163,1],[15114000,27312,1],[15141312,58908,1],[15200220,13273,1],[15213493,9425,1],[15222918,4620,1],[15227538,3266,1],[15230804,2338,1],[15233142,82596,1],[15315738,101436,1],[15417174,60379,1],[15477553,26620,1],[15504173,7951,1],[15512124,701247,1],[16213371,6735,1],[16220106,18034,1],[16238140,214,1],[16238354,755,1],[16239109,16269,1],[16255378,7544,1],[16262922,17474,1],[16280396,54911,1],[16335307,7212,1],[16342519,5672,1],[16348191,29773,1],[16377964,49845,1],[16427809,98067,1],[16525876,25422,1],[16551298,25072,1],[16576370,104357,1],[16680727,14082,1],[16694809,1370,1],[16696179,178557,1],[16874736,2763,1],[16877499,3824,1],[16881323,5224,1],[16886547,27573,1],[16914120,7577,1],[16921697,793,1],[16922490,26484,1],[16948974,71421,1],[17020395,85426,1],[17105821,807315,1],[17913136,9187,1],[17922323,52395,1],[17974718,4251,1],[17978969,22858,1],[18001827,4006,1],[18005833,4706,1],[18010539,224,1],[18010763,3768,1],[18014531,2178,1],[18016709,2988,1],[18019697,25612,1],[18045309,955465,1],[19000774,37084,1],[19037858,12962,1],[19050820,28054,1],[19078874,6289,1],[19085163,12263,1],[19097426,8523,1],[19105949,2005,1],[19107954,309,1],[19108263,17386,1],[19125649,1094,1],[19126743,840,1],[19127583,346,1],[19127929,1535,1],[19129464,7371,1],[19136835,180,1],[19137015,25196,1],[19162211,4501,1],[19166712,2095,1],[19168807,1462,1],[19170269,438,1],[19170707,1577,1],[19172284,2564,1],[19174848,108957,1],[19283805,51917,1],[19335722,28775,1],[19364497,12596,1],[19377093,24593,1],[19401686,2741,1],[19404427,6849,1],[19411276,65228,1],[19476504,8348,1],[19484852,724413,1],[20209265,33304,1],[20242569,28749,1],[20271318,5876,1],[20277194,4056,1],[20281250,8620,1],[20289870,151543,1],[20441413,76764,1],[20518177,95191,1],[20613368,34351,1],[20647719,3107,1],[20650826,11748,1],[20662574,821,1],[20663395,20349,1],[20683744,1023,1],[20684767,3206,1],[20687973,5075,1],[20693048,6599,1],[20699647,69033,1],[20768680,62559,1],[20831239,448572,1],[21279811,110,1],[21279921,4829,1],[21284750,3004,1],[21287754,45579,1],[21333333,219,1],[21333552,550298,1],[21883850,126486,1],[22010336,140400,1],[22150736,80381,1],[22231117,22746,1],[22253863,108139,1],[22362002,91692,1],[22453694,464022,1],[22917716,10937,1],[22928653,11912,1],[22940565,6781,1],[22947346,878,1],[22948224,1340,1],[22949564,1821,1],[22951385,16319,0],[22967704,4545,1],[22972249,104,1],[22972353,569223,1],[23541576,2905,1],[23544481,405004,1],[23949485,12612,1],[23962097,37575,1],[23999672,80703,1],[24080375,88652,1],[24169027,63243,1],[24232270,226921,1],[24459191,97868,1],[24557059,28332,1],[24585391,20548,1],[24605939,580,1],[24606519,8133,1],[24614652,18989,1],[24633641,233164,0],[24866805,217659,1],[25084464,268698,1],[25353162,33670,1],[25386832,370209,1],[25757041,313199,1],[26070240,82406,1],[26152646,7818,1],[26160464,236093,1],[26396557,50477,1],[26447034,4295,1],[26451329,391778,1],[26843107,201136,1],[27044243,750973,1],[27795216,324,1],[27795540,15233,1],[27810773,980161,1],[28790934,242964,1],[29033898,693817,1],[29727715,14674,1],[29742389,291025,0],[30033414,817494,1],[30850908,26963,1],[30877871,2085498,1],[32963369,2790398,1],[35753767,3873704,1],[39627471,1057602,1],[40685073,1454848,1],[42139921,318921,1],[42458842,746917,1],[43205759,124343,1],[43330102,807222,1],[44137324,237502,1],[44374826,89830,1],[44464656,3924961,1],[48389617,1076854,1],[49466471,1486165,1],[50952636,324433,1],[51277069,772675,1],[52049744,128908,1],[52178652,817573,1],[52996225,242223,1],[53238448,92532,1],[53330980,2592399,1],[55923379,712423,1],[56635802,998344,1],[57634146,219434,1],[57853580,507268,1],[58360848,84889,1],[58445737,542348,1],[58988085,162246,1],[59150331,60363,1],[59210694,2252463,1],[61463157,615868,1],[62079025,864015,1],[62943040,188526,1],[63131566,448045,1],[63579611,74569,1],[63654180,468840,1],[64123020,140684,1],[64263704,53576,1],[64317280,3179441,1],[67496721,868573,1],[68365294,1219461,1],[69584755,265193,1],[69849948,627297,1],[70477245,105420,1],[70582665,663375,1],[71246040,198238,1],[71444278,75176,1],[71519454,1662437,1],[73181891,463479,1],[73645370,650736,1],[74296106,141806,1],[74437912,335362,1],[74773274,55152,1],[74828426,352909,1],[75181335,105449,1],[75286784,39807,1]],"version":"b4c6ba87de7d7e4f"}</script><script>(()=>{var W="liushi-original-content-v1",x=class{constructor(t){this.index=t,this.known=new Set,this.memory=new Map;let n=0;this.parts=t.parts.map(r=>{let a={...r,start:n,url:new URL(r.url,document.baseURI).href};return n+=r.bytes,a}),this.opened=this.openCache()}async openCache(){try{this.cache=await caches.open(W)}catch{this.cache=null}}async inspect(){await this.opened;let t=[];if(this.cache)try{t=(await this.cache.keys()).map(r=>r.url)}catch{}let n=new Set([...t,...this.memory.keys()]);return this.known=new Set(this.parts.filter(r=>n.has(r.url)).map(r=>r.url)),this.storedBytes()}storedBytes(){return this.parts.reduce((t,n)=>t+(this.known.has(n.url)?n.bytes:0),0)}async fetchPart(t,n,r){let a=await fetch(t.url,{signal:n,cache:"no-store"});if(!a.ok)throw Error("下载失败（HTTP "+a.status+"）");let c=a.body.getReader(),h=[],s=0;try{for(;;){let{done:w,value:k}=await c.read();if(w)break;if(s+=k.byteLength,s>t.bytes)throw await c.cancel(),Error("资源大小校验失败");h.push(k),r(s)}}finally{c.releaseLock()}if(s!==t.bytes)throw Error("分片传输不完整");let f=new Blob(h),y=new Uint8Array(await crypto.subtle.digest("SHA-256",await f.arrayBuffer()));if(Array.from(y,w=>w.toString(16).padStart(2,"0")).join("")!==t.sha256)throw Error("资源内容校验失败");if(n.throwIfAborted(),this.cache)try{await this.cache.put(t.url,new Response(f,{headers:{"Content-Length":String(t.bytes),"X-Liushi-Hash":t.sha256}}));return}catch{}this.memory.set(t.url,f)}async download(t,n){let r=await this.inspect(),a=0,c=this.parts.filter(o=>!this.known.has(o.url)),h=new Map,s=new AbortController,f=()=>s.abort();t.addEventListener("abort",f,{once:!0});let y=()=>n(r+[...h.values()].reduce((o,u)=>o+u,0));async function w(o,u){for(let v=0;;v++){s.signal.throwIfAborted();try{await u.fetchPart(o,s.signal,A=>{h.set(o.url,A),y()}),h.delete(o.url),u.known.add(o.url),r+=o.bytes,y();return}catch(A){if(h.delete(o.url),y(),s.signal.aborted||!navigator.onLine||v>=1)throw A}}}let k=async()=>{for(;a<c.length;){let o=c[a++];try{await w(o,this)}catch(u){throw s.signal.aborted||(L=u,s.abort()),u}}},L;try{t.throwIfAborted(),y();let o=await Promise.allSettled(Array.from({length:Math.min(3,c.length)},k));if(t.throwIfAborted(),L)throw L;let u=o.find(v=>v.status==="rejected");if(u)throw u.reason}finally{t.removeEventListener("abort",f)}}async getPart(t){let n=this.memory.get(t.url);if(n)return n;if(this.last?.url===t.url)return this.last.blob;let r=await this.cache?.match(t.url);if(r&&r.headers.get("X-Liushi-Hash")===t.sha256){let a=await r.blob();if(a.size===t.bytes)return this.last={url:t.url,blob:a},a}throw this.known.delete(t.url),this.cache&&await this.cache.delete(t.url),Error("缓存中的分片已失效，请重新打开并继续下载")}async read([t,n],r="application/octet-stream"){let a=t+n,c=[];for(let s of this.parts){if(s.start>=a)break;if(s.start+s.bytes<=t)continue;let f=await this.getPart(s);c.push(f.slice(Math.max(0,t-s.start),Math.min(s.bytes,a-s.start)))}let h=new Blob(c,{type:r});if(h.size!==n)throw Error("原画质包不完整");return h}};var l=e=>document.getElementById(e),d=JSON.parse(l("original-index").textContent),C=new x(d),g=l("quality-gate"),m=l("quality-original"),I=l("quality-lite"),B=l("quality-pause"),P=l("quality-progress"),S=l("quality-status"),H=e=>(e/1e6).toFixed(1)+" MB",U,b=null,i=null,E=0,R=0,O=new Promise(e=>{U=e});function j(e){P.max=d.bytes,P.value=e,(performance.now()-R>160||e===0||e===d.bytes)&&(R=performance.now(),l("quality-amount").textContent=H(e)+" / "+H(d.bytes)+" · "+Math.floor(e*100/d.bytes)+"%")}function q(e,t){let n=e===d.bytes;l("quality-transfer").hidden=e===0,j(e),m.disabled=!1,B.hidden=!0,m.textContent=n?"使用已缓存的原画质":e?"继续下载原画质":"下载并使用原画质",S.textContent=t||(n?"原画质资源已缓存，可以直接进入。":e?"已保存下载进度。":"")}async function z(e=null){b=e;let t=++E;I.textContent=e?"继续轻量游览":"进入轻量版",q(0,""),g.open||g.showModal(),l("quality-title").focus();let n=await C.inspect();t===E&&!i&&q(n,"")}function p(e){if(E++,i&&(i.abort(),i=null),g.open&&g.close(),b){let t=b;b=null,e==="original"&&t();return}U({mode:e,store:C})}async function T(){if(b){p("original");return}if(i)return;let e=new AbortController;i=e,E++,m.disabled=!0,m.textContent="准备原画质…",I.textContent="改用轻量版",B.hidden=!1,l("quality-transfer").hidden=!1,S.textContent="正在读取缓存并校验资源。";try{await C.download(e.signal,t=>{i===e&&(j(t),S.textContent=t===d.bytes?"正在准备原画质场景。":"正在下载原始模型和贴图。")}),i===e&&(i=null,p("original"))}catch(t){if(i!==e)return;i=null,q(await C.inspect(),e.signal.aborted?"下载已暂停。":(navigator.onLine?"下载未完成，":"网络已断开，")+"可从已保存的分片继续。"),e.signal.aborted||console.warn("原画质分片",t.message)}}m.onclick=T;I.onclick=()=>p("light");B.onclick=()=>i?.abort();g.addEventListener("cancel",e=>{e.preventDefault(),i?i.abort():p("light")});window.HALL_RESOURCES={choice:O,open:z};var M=history.state?.hallQualityIntent;if(M){let e={...history.state};delete e.hallQualityIntent,history.replaceState(e,"")}z();M==="original"?T():M==="light"&&p("light");if("serviceWorker"in navigator){let e=()=>navigator.serviceWorker.register("./sw.js").then(()=>navigator.serviceWorker.ready).then(t=>t.active?.postMessage({type:"warm",urls:[]})).catch(()=>{});e(),addEventListener("online",e)}})();
+</script></body>
+</html>
