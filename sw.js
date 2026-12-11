@@ -1,8 +1,8 @@
-const version='88b8a1ee73349b',prefix='liushi-hall-pages-',bucket=prefix+version;
-const scope=self.registration.scope,core=["assets/engine-7e38d8a7e7f7.js", "index.html"],same=path=>new URL(path,scope).href;
+const version='131c488b6d5818',prefix='liushi-hall-pages-',bucket=prefix+version;
+const scope=self.registration.scope,core=["assets/engine-d2afd86a9b61.js", "index.html"],same=path=>new URL(path,scope).href;
 const isMirrored=path=>/^assets\/[^?]+\.(?:js|css|bin|webp|png)$/.test(path);
 const mirrorRoot=scope==='https://evelynnn0378.github.io/liushi-hall/'
-  ? 'https://gcore.jsdelivr.net/gh/Evelynnn0378/liushi-hall-web-assets@37fee8d8176ee0e88bb4186e6a3b5e287fff35df/' : null;
+  ? 'https://gcore.jsdelivr.net/gh/Evelynnn0378/liushi-hall-web-assets@2ed628d78758cd153586886234aab6777c47f6af/' : null;
 let mirrorRetryAt=0;
 async function fetchAsset(request, path) {
   if (!mirrorRoot||!isMirrored(path)||Date.now()<mirrorRetryAt||request.headers.has('range')) return fetch(request);
@@ -46,7 +46,7 @@ async function ensureOffline(){
   await parallel(necessary,async url=>{
     const key=same(url);
     if(await cache.match(key))return;
-    const request=url==='index.html'?same('assets/offline-shell-8a5cdbb8152a.html'):key;
+    const request=url==='index.html'?same('assets/offline-shell-2dc992041210.html'):key;
     const response=await fetchAsset(new Request(request,{cache:'force-cache'}),url);
     if(!response.ok)throw Error('资源载入失败');
     await cache.put(key,response);
