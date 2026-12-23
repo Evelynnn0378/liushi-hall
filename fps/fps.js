@@ -192,6 +192,16 @@ function loading(dt) {
   return [tilt, bump];
 }
 
+// ---------- 跳：只抬高视线，水平走位和碰撞仍由网站引擎管 ----------
+const HOP = 3.1, G = 9.8, EYES = 1.63;                                              // 起跳速度（米/秒），约跳 0.5 米高
+let feet = null, vy = 0, land = 0;                                                  // feet：腾空时脚的高度，null 为在地上
+function jump() { if (feet === null && C.mode === 'walk' && C.foot) { feet = C.foot[2]; vy = HOP; } }
+function hop(dt, cam) {
+  if (C.mode !== 'walk' || !C.foot) { feet = null; return; }
+  if (feet !== null) { feet += vy * dt - G * dt * dt / 2; vy -= G * dt; if (vy < 0 && feet <= C.foot[2]) { land = Math.min(1, -vy / 4); feet = null; vy = 0; } else feet = Math.max(feet, C.foot[2]); }
+  land *= Math.exp(-9 * dt); cam.position.y = (feet ?? C.foot[2]) + EYES - land * .05;
+}
+
 // ---------- 每帧 ----------
 let last = 0, px = 0, pz = 0, yaw = 0, pitch = 0;
 const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -200,12 +210,13 @@ function frame(now) {
   // 摇杆推到底就跑
   const walk = C.mode === 'walk'; stage.classList.toggle('looking', !walk); if (!walk) { firing = aiming = false; }
   if (touch) { const s = W.stick; (s.y < -.93 ? C.held.add('shift') : C.held.delete('shift')); }
+  hop(dt, cam);
   const speed = Math.hypot(cam.position.x - px, cam.position.z - pz) / dt; px = cam.position.x; pz = cam.position.z;
   const move = Math.min(1, speed / 3.25), run = speed > 4.4 && !firing && !aiming && vm.load < 0, [tilt, bump] = loading(dt);
   let dy = cam.rotation.y - yaw; if (Math.abs(dy) > 3) dy = 0; const dp = cam.rotation.x - pitch; yaw = cam.rotation.y; pitch = cam.rotation.x;
   vm.sx = ease(vm.sx, Math.max(-.05, Math.min(.05, dy * .55)), 12, dt); vm.sy = ease(vm.sy, Math.max(-.04, Math.min(.04, dp * .55)), 12, dt);
   vm.ads = ease(vm.ads, aiming ? 1 : 0, 14, dt); vm.raise = ease(vm.raise, 1, 9, dt); vm.run = ease(vm.run || 0, run ? 1 : 0, 9, dt);
-  vm.bob += dt * (speed > .3 ? 5.2 + speed * .95 : 0); vm.amp = ease(vm.amp || 0, speed > .3 ? move : 0, 8, dt);
+  vm.bob += dt * (speed > .3 && feet === null ? 5.2 + speed * .95 : 0); vm.amp = ease(vm.amp || 0, speed > .3 && feet === null ? move : 0, 8, dt); vm.air = ease(vm.air || 0, feet === null ? land : -vy / HOP * .6, 12, dt);
   vm.cool -= dt; if (firing && vm.raise > .9) { if (vm.cool <= 0 && vm.load < 0) { if (vm.ammo > 0) { shoot(); vm.cool = Math.max(vm.cool, -.03) + SHOT; } else { play('empty', .8); vm.cool = .3; reload(); } } }
   vm.age += dt; vm.rec *= Math.exp(-14 * dt);
   const lit = vm.age < FLASH || (vm.age === dt); vm.flash.visible = vm.port.visible = lit; vm.bolt.visible = !lit;
@@ -213,12 +224,12 @@ function frame(now) {
   P.set(VM_POS[0] * (1 - k) + ADS_POS[0] * k + Math.cos(vm.bob) * .009 * a + vm.sx * (1 - k * .96), VM_POS[1] * (1 - k) + ADS_POS[1] * k - Math.abs(Math.sin(vm.bob)) * .011 * a + br - vm.sy * (1 - k * .96) + LOW * (1 - vm.raise), VM_POS[2] * (1 - k) + ADS_POS[2] * k + vm.rec * .014 * (1 - k * .75));
   vm.root.rotation.set(vm.rec * .008 - (1 - vm.raise) * .7 - vm.run * .32 + vm.sy * .8, vm.run * .5 + vm.sx * 1.2, vm.sx * 1.4 + vm.run * .12, 'YXZ');
   if (k > .01) { const q = 1 - k * .93; vm.root.rotation.x *= q; vm.root.rotation.y *= q; vm.root.rotation.z *= q; }
-  P.y -= vm.run * .05;
+  P.y -= vm.run * .05 + vm.air * .022 * (1 - k * .9);
   P.x -= tilt * .05; P.y += tilt * .115 + bump * .008; P.z -= tilt * .10;                 // 换弹：枪收到胸前，弹匣朝左露出来
   vm.root.rotation.x += tilt * .34 + bump * .02; vm.root.rotation.y += tilt * .06; vm.root.rotation.z -= tilt * .78;
   // 视场（引擎的 fov 是水平角）
   vm.zoom = ease(vm.zoom || mag, mag, 14, dt);
-  const zoom = 1 + (vm.zoom - 1) * k * k, deg = 180 / Math.PI, vf = 2 * Math.atan(Math.tan((walk ? FOV : C.prefs.fov) / deg / 2) / zoom / cam.aspect) * deg;
+  const zoom = 1 + (vm.zoom - 1) * k * k, deg = 180 / Math.PI, vf = 2 * Math.atan(Math.tan((walk ? FOV : C.prefs.fov) / deg / 2) / cam.aspect) * deg;
   if (Math.abs(vf - cam.fov) > .01) { cam.fov = vf; cam.updateProjectionMatrix(); }
   $('grab').hidden = touch || locked() || panel || !walk;
   C.prefs.turn = +$('turn').value / zoom; $('cross').style.opacity = k > .3 ? 0 : 1 - vm.run; scope(k);
@@ -229,19 +240,55 @@ function frame(now) {
   if (W.sunDir) vm.sun.position.copy(W.sunDir).applyQuaternion(cam.quaternion.clone().invert()).multiplyScalar(5);
   vm.pop.intensity = lit ? 3.2 : 0; vm.pop.position.copy(P).add(new T.Vector3(-.05, .2, -.62));
 }
-// 开镜：从步枪自己的短镜里看出去。镜片范围内把枪镂空，外圈虚化
+// 开镜：从步枪自己的短镜里看出去。眼睛对焦在远处：场景清楚，镜框和枪离眼睛近，是虚的；只有镜片里放大
+const lens = { r: 0, x: 0, y: 0 };                                          // 镜片：半径、相对画面中心的位置（画布像素，y 向上）
 function scope(k) {
-  const el = $('scope'), on = k > .9, H = canvas.clientHeight, ratio = W.renderer.getPixelRatio();
-  el.classList.toggle('on', on); if (!on) { hole.value.z = 0; return; }
+  const el = $('scope'), on = k > .85, H = canvas.clientHeight, ratio = W.renderer.getPixelRatio();
+  el.classList.toggle('on', k > .93); if (!on) { lens.r = 0; return; }
   const t = Math.tan(FOV * Math.PI / 360) / W.camera.aspect, P = vm.root.position, d = .0585 - P.z, h = H / 2 / t;
   const cx = P.x / d * h, cy = (P.y + .177) / d * h, r = .0134 / d * h;
-  hole.value.set((canvas.clientWidth / 2 + cx) * ratio, (H / 2 + cy) * ratio, r * ratio);
-  el.style.setProperty('--r', r + 'px'); el.style.setProperty('--x', cx + 'px'); el.style.setProperty('--y', -cy + 'px');
+  lens.r = r * ratio; lens.x = cx * ratio; lens.y = cy * ratio;
+  el.style.setProperty('--x', cx + 'px'); el.style.setProperty('--y', -cy + 'px');
 }
+let fx;
+function buildFx() {
+  // 标成 XR 目标，three 会用和屏幕一样的色调映射与着色器，颜色一致，也不用为开镜重新编译
+  const target = (n, depth) => { const t = new T.WebGLRenderTarget(4, 4, { samples: n, depthBuffer: depth, generateMipmaps: false, colorSpace: T.SRGBColorSpace }); t.texture.internalFormat = 'RGBA8'; t.isXRRenderTarget = true; return t; };
+  const pass = (frag, u, blend) => {
+    const m = new T.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, transparent: blend, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 v;\n' + frag });
+    if (blend) { m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; }
+    const o = new T.Mesh(quad, m), sc = new T.Scene(); o.frustumCulled = false; sc.add(o); return { sc, u };
+  };
+  const quad = new T.PlaneGeometry(2, 2), U = v => ({ value: v });
+  fx = { cam: new T.Camera(), eye: new T.PerspectiveCamera(), lens: target(4, true), gun: target(4, true), a: target(0, false), b: target(0, false), clear: new T.Color(), size: new T.Vector2(),
+    glass: pass('uniform sampler2D t; uniform vec2 mid; uniform float r, k; void main(){ vec2 p = (gl_FragCoord.xy - mid) / r; float a = k * (1. - smoothstep(.985, 1.025, length(p))); gl_FragColor = vec4(texture2D(t, p / 2.1 + .5).rgb * a, a); }', { t: U(null), mid: U(new T.Vector2()), r: U(1), k: U(0) }, true),
+    // 越靠近画面下方的枪身离眼睛越近，虚得越厉害
+    blur: pass('uniform sampler2D t; uniform vec2 dir; void main(){ float s = mix(1., 2.2, smoothstep(.36, .06, v.y)); vec4 c = vec4(0.); float n = 0.; for (int i = -8; i <= 8; i++) { float x = float(i) / 3.2, w = exp(-x * x / 2.); c += texture2D(t, v + dir * s * x) * w; n += w; } gl_FragColor = c / n; }', { t: U(null), dir: U(new T.Vector2()) }, false),
+    put: pass('uniform sampler2D t, s; uniform float k; void main(){ gl_FragColor = mix(texture2D(s, v), texture2D(t, v), k); }', { t: U(null), s: U(null), k: U(0) }, true) };
+}
+const fit = (t, w, h) => { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (t.width !== w || t.height !== h) t.setSize(w, h); };
 function drawGun() {
-  const r = W.renderer, c = vm.cam; const vf = 2 * Math.atan(Math.tan(FOV * Math.PI / 360) / W.camera.aspect) * 180 / Math.PI;
+  const r = W.renderer, c = vm.cam, k = vm.ads; const vf = 2 * Math.atan(Math.tan(FOV * Math.PI / 360) / W.camera.aspect) * 180 / Math.PI;
   if (c.fov !== vf || c.aspect !== W.camera.aspect) { c.fov = vf; c.aspect = W.camera.aspect; c.updateProjectionMatrix(); }
-  const old = r.autoClear; r.autoClear = false; r.clearDepth(); r.render(vm.scene, c); r.autoClear = old;
+  const old = r.autoClear; r.autoClear = false;
+  if (k < .03) { hole.value.z = 0; r.clearDepth(); r.render(vm.scene, c); r.autoClear = old; return; }
+  if (!fx) buildFx();
+  const { width: w, height: h } = r.getDrawingBufferSize(fx.size), alpha = r.getClearAlpha(); r.getClearColor(fx.clear);
+  const run = (p, to) => { r.setRenderTarget(to); r.render(p.sc, fx.cam); };
+  if (lens.r > 0) {                                                                  // 镜片里：以准心为中心的放大画面
+    const e = fx.eye, q = lens.r * 2.1; fit(fx.lens, q, q);
+    e.position.copy(W.camera.position); e.quaternion.copy(W.camera.quaternion); e.near = W.camera.near; e.far = W.camera.far; e.aspect = 1;
+    e.fov = 2 * Math.atan(Math.tan(vf * Math.PI / 360) / vm.zoom * q / h) * 180 / Math.PI; e.updateProjectionMatrix();
+    r.setRenderTarget(fx.lens); r.clear(); r.render(W.scene, e);
+    const u = fx.glass.u; u.t.value = fx.lens.texture; u.mid.value.set(w / 2 + lens.x, h / 2 + lens.y); u.r.value = lens.r; u.k.value = step(.85, .97, k); run(fx.glass, null);
+  }
+  const s = .5; fit(fx.gun, w * s, h * s); fit(fx.a, w / 4, h / 4); fit(fx.b, w / 4, h / 4);
+  hole.value.set((w / 2 + lens.x) * s, (h / 2 + lens.y) * s, lens.r * s);
+  r.setClearColor(0, 0); r.setRenderTarget(fx.gun); r.clear(); r.render(vm.scene, c); r.setClearColor(fx.clear, alpha);
+  const sg = .0111 * k / (2 * Math.tan(vf * Math.PI / 360)), B = fx.blur.u;            // 虚化强度：跟枪在画面里的大小走
+  B.t.value = fx.gun.texture; B.dir.value.set(sg * h / w, 0); run(fx.blur, fx.a); B.t.value = fx.a.texture; B.dir.value.set(0, sg); run(fx.blur, fx.b);
+  fx.put.u.s.value = fx.gun.texture; fx.put.u.t.value = fx.b.texture; fx.put.u.k.value = step(.05, .4, k); run(fx.put, null);
+  r.autoClear = old;
 }
 
 // ---------- 操作 ----------
@@ -250,7 +297,7 @@ function spawn(key) {
   const cam = W.camera; cam.rotation.set(0, cam.rotation.y, 0, 'YXZ');
   if (key === 'court' || key === 'gate') cam.rotation.y = Math.atan2(cam.position.x, cam.position.z + 34.9);
   skies.set(W, W.scene.background === grey ? skies.get(W) : W.scene.background);
-  setThermal(thermal); vm.raise = 0; vm.ads = 0; firing = false; setAim(false);
+  feet = null; land = 0; setThermal(thermal); vm.raise = 0; vm.ads = 0; firing = false; setAim(false);
 }
 function start(key) {
   spawn(key); playing = true; stage.classList.add('playing'); $('start').hidden = true; canvas.focus({ preventScroll: true });
@@ -303,9 +350,9 @@ function bind() {
     if (e.code === 'KeyH') C.mode === 'walk' ? menu() : back();
     if (e.code === 'KeyM') $('map-box').click();
     if (e.code === 'Escape' && panel) togglePanel(false);
-    if (e.code === 'Space' && C.mode === 'walk' && !panel) { firing = true; e.preventDefault(); }
+    if (e.code === 'Space' && C.mode === 'walk' && !panel) { jump(); e.preventDefault(); }
   });
-  addEventListener('keyup', e => { if (e.code === 'Space') firing = false; if (e.code === 'Tab') $('keys').hidden = true; });
+  addEventListener('keyup', e => { if (e.code === 'Tab') $('keys').hidden = true; });
   addEventListener('blur', () => { firing = false; setAim(false); $('keys').hidden = true; });
   // 手机：开火键按住连发，同时可以拖动转向
   const fire = $('fire'); let q = null;
@@ -339,7 +386,7 @@ async function boot() {
   // 带机位或房间的旧链接照常打开那个机位，其余直接进游戏
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.has('view') || h.has('room')) { playing = true; stage.classList.add('playing'); $('start').hidden = true; } else start('court');
-  window.__fps = { start, spirit: m => patch(m, 2, 1), spawn, setThermal, shoot, vm, fire: v => firing = v, aim: setAim, mag: setMag, panel: togglePanel, reload, get W() { return W; }, get C() { return C; } };
+  window.__fps = { start, spirit: m => patch(m, 2, 1), spawn, setThermal, shoot, vm, fire: v => firing = v, aim: setAim, mag: setMag, panel: togglePanel, reload, jump, get W() { return W; }, get C() { return C; } };
 }
 const wait = setInterval(() => {
   if (window.__H && window.liushi?.ready) { clearInterval(wait); boot().catch(e => { window.__fpsError = e.message; console.error(e); }); }
