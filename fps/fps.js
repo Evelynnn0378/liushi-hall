@@ -2,11 +2,12 @@
 {
 const HERE = new URL('.', document.currentScript.src).href;
 const $ = id => document.getElementById(id), stage = $('stage'), canvas = $('world');
-const VM_POS = [.13, -.225, -.36], ADS_POS = [0, -.212, -.30], LOW = -.42;   // 枪握把相对眼睛的位置（米）
-const SHOT = .125, FLASH = 1 / 24, FOV = 73, FOV_ADS = 40;                    // 电影：24 帧里每 3 帧一发，火光亮 1 帧
+const VM_POS = [.13, -.225, -.36], EYE = .058, ADS_POS = [0, -.177, .0585 - .058], LOW = -.42;   // 枪握把相对眼睛的位置（米）
+const CLIP = 30, LOAD = 2.05;                                                     // 弹匣容量，换弹用时（秒）
+const SHOT = .125, FLASH = 1 / 24, MAGS = [2, 3];                   // 电影：24 帧里每 3 帧一发，火光亮 1 帧
 const touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches;
-let T, W, C, vm, playing = false, firing = false, aiming = false, thermal = 0;
-const heat = { value: 0 };
+let T, W, C, vm, playing = false, firing = false, aiming = false, thermal = 0, FOV = 73, mag = 2, panel = false;
+const heat = { value: 0 }, hole = { value: null };                         // hole：开镜时镜片范围（像素），枪在这里镂空
 
 // ---------- 灵成像（墨镜）：场景按材质压成灰度，只有带灵力的东西是红黄色。照电影 2:17。
 // 以后放妖精进来时，对它的材质调用 __fps.spirit(material)，灵成像里就会亮成红黄色。
@@ -21,24 +22,25 @@ const THERMAL = `
    #endif
    vec3 t0 = hBase > 1.5 ? vec3(1., .28 + .6 * l0, .04) : clamp(g0, .03, .95) * vec3(.985, 1., .985);
    gl_FragColor.rgb = mix(c0, t0, heatOn); }`;
-function patch(m, base, gain = .42) {
+function patch(m, base, gain = .42, cut = false) {
   if (!m || m.userData.heat) return m;
   m.userData.heat = true;
   const old = m.onBeforeCompile, key = String(old);
   m.onBeforeCompile = function (s, r) {
     old?.call(m, s, r);
     s.uniforms.heatOn = heat; s.uniforms.hBase = { value: base }; s.uniforms.hGain = { value: gain };
+    if (cut) s.uniforms.hole = hole;
     const end = s.fragmentShader.lastIndexOf('}');
-    s.fragmentShader = 'uniform float heatOn,hBase,hGain;\n' + s.fragmentShader.slice(0, end) + THERMAL + '\n}';
+    s.fragmentShader = 'uniform float heatOn,hBase,hGain;\n' + (cut ? 'uniform vec3 hole;\n' : '') + s.fragmentShader.slice(0, end) + (cut ? ' if (hole.z > 0. && distance(gl_FragCoord.xy, hole.xy) < hole.z) discard;' : '') + THERMAL + '\n}';
   };
-  m.customProgramCacheKey = () => key + '|heat';
+  m.customProgramCacheKey = () => key + '|heat' + (cut ? '|cut' : '');
   m.needsUpdate = true;
   return m;
 }
 const skies = new WeakMap(); let grey;
 function setThermal(on) {
   thermal = on ? 1 : 0; heat.value = thermal;
-  $('mode').textContent = on ? '灵成像：开' : '灵成像：关'; $('mode').classList.toggle('on', !!on);
+  $('mode').innerHTML = '<kbd>Q</kbd>' + (on ? '灵成像：开' : '灵成像：关'); $('mode').classList.toggle('on', !!on);
   if (!W) return;
   if (on) { if (W.scene.background !== grey) skies.set(W, W.scene.background); W.scene.background = grey; }
   else if (skies.get(W)) W.scene.background = skies.get(W);
@@ -48,6 +50,7 @@ function setThermal(on) {
 // ---------- 枪和手 ----------
 const b64 = (s, A) => { const b = Uint8Array.from(atob(s), c => c.charCodeAt(0)); return new A(b.buffer); };
 async function buildGun() {
+  hole.value = new T.Vector3();
   const data = await (await fetch(HERE + 'vm.json')).json(), load = new T.TextureLoader();
   const tex = (u, srgb = true) => { const t = load.load(HERE + u, () => W.invalidate()); if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .01, 12), root = new T.Group(), kick = new T.Group();
@@ -55,20 +58,21 @@ async function buildGun() {
   const sky = new T.HemisphereLight(0xffffff, 0x777766, 1.6), sun = new T.DirectionalLight(0xffffff, 1.6), pop = new T.PointLight(0xffc04a, 0, 3, 1.6);
   scene.add(sky, sun, sun.target, pop);
   const armTex = tex('arm.jpg'); armTex.flipY = true;
-  let bolt;
+  let bolt, armL; const left = new T.Group(), mag = new T.Group(); kick.add(left, mag);
   for (const d of data) {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(b64(d.pos, Float32Array), 3));
     g.setAttribute('normal', new T.BufferAttribute(b64(d.nor, Int8Array), 3, true));
     if (d.uv) g.setAttribute('uv', new T.BufferAttribute(b64(d.uv, Float32Array), 2));
     g.setIndex(new T.BufferAttribute(b64(d.idx, Uint32Array), 1));
-    const arm = d.name === 'arm';
+    const arm = d.name[0] === 'a';
+    if (d.pos2) { g.morphAttributes.position = [new T.BufferAttribute(b64(d.pos2, Float32Array), 3)]; g.morphAttributes.normal = [new T.BufferAttribute(b64(d.nor2, Int8Array), 3, true)]; }
     const m = new T.MeshStandardMaterial({ roughness: d.rough, metalness: 0, side: T.DoubleSide, map: arm ? armTex : null });
     if (!arm) m.color.setRGB(...d.color).multiplyScalar(1.25);
     const lum = d.color[0] * .3 + d.color[1] * .6 + d.color[2] * .1;
-    patch(m, arm ? .60 : .055 + lum * 1.1, arm ? .5 : .22);
-    const o = new T.Mesh(g, m); o.frustumCulled = false; kick.add(o);
-    if (d.name === 'bolt') bolt = o;
+    patch(m, arm ? .60 : .055 + lum * 1.1, arm ? .5 : .22, true);
+    const o = new T.Mesh(g, m); o.frustumCulled = false; (d.name === 'armL' ? left : d.name === 'mag' ? mag : kick).add(o);
+    if (d.name === 'bolt') bolt = o; if (d.name === 'armL') armL = o;
   }
   const add = u => new T.MeshBasicMaterial({ map: tex(u), transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false });
   const flash = new T.Group(); flash.position.set(0, .113, -.405); kick.add(flash);
@@ -81,7 +85,7 @@ async function buildGun() {
   // 抛壳口：开火那一帧变黑
   const port = new T.Mesh(new T.PlaneGeometry(.095, .019), new T.MeshBasicMaterial({ color: 0x020202, side: T.DoubleSide }));
   port.rotation.y = Math.PI / 2; port.position.set(.0225, .117, -.1295); port.visible = false; kick.add(port);
-  vm = { scene, cam, root, kick, sky, sun, pop, flash, blades, fm, star, bolt, port, rec: 0, age: 1, ads: 0, raise: 0, bob: 0, sx: 0, sy: 0, n: 0, cool: 0 };
+  vm = { scene, cam, root, kick, sky, sun, pop, flash, blades, fm, star, bolt, port, left, mag, armL, ammo: CLIP, load: -1, rec: 0, age: 1, ads: 0, raise: 0, bob: 0, sx: 0, sy: 0, n: 0, cool: 0 };
 }
 
 // ---------- 弹道、弹壳、落点 ----------
@@ -115,11 +119,11 @@ function cast(o, d, far = 170) {                       // 用网站的碰撞数�
 }
 function shoot() {
   const cam = W.camera; cam.updateMatrixWorld();
-  vm.rec = 1; vm.age = 0; vm.n++;
+  vm.rec = 1; vm.age = 0; vm.n++; vm.ammo--; showAmmo(); play('shot' + vm.n % 3, .85, .97 + Math.random() * .06);
   const m = vm.fm[vm.n % 2]; for (const b of vm.blades) b.material = m;
   vm.star.rotation.z = Math.random() * 6.3; vm.flash.scale.setScalar(.9 + Math.random() * .2);
   const from = vm.root.position.clone().add(new T.Vector3(0, .113, -.42)).applyMatrix4(cam.matrixWorld);
-  const s = aiming ? .0012 : .006, dir = new T.Vector3((Math.random() - .5) * s, (Math.random() - .5) * s, -1).normalize().transformDirection(cam.matrixWorld);
+  const s = aiming ? .0006 : .006, dir = new T.Vector3((Math.random() - .5) * s, (Math.random() - .5) * s, -1).normalize().transformDirection(cam.matrixWorld);
   const h = cast(cam.position, dir), end = cam.position.clone().addScaledVector(dir, h.t);
   const tr = take(tracers); tr.a = from; tr.d = end.clone().sub(from); tr.len = tr.d.length(); tr.d.normalize(); tr.t = 0; tr.end = h.hit ? end : null;
   tr.m.lookAt(0, 0, 0); tr.m.position.copy(from); tr.m.lookAt(end);
@@ -127,7 +131,7 @@ function shoot() {
   c.m.position.copy(vm.root.position).add(new T.Vector3(.035, .13, -.12)).applyMatrix4(cam.matrixWorld);
   c.v.set(1.5 + Math.random() * .5, 1.2 + Math.random() * .4, 1.6 + Math.random() * .6).transformDirection(cam.matrixWorld).multiplyScalar(2.6);
   c.w.set(Math.random() * 20, Math.random() * 14, Math.random() * 20);
-  cam.rotation.x += .0022; cam.rotation.y += (Math.random() - .5) * .0016;       // 电影里枪口几乎不上跳
+  const kb = 1 / (1 + vm.ads * (mag - 1)); cam.rotation.x += .0022 * kb; cam.rotation.y += (Math.random() - .5) * .0016 * kb;       // 电影里枪口几乎不上跳
 }
 function worldFx(dt) {
   for (const t of tracers) {
@@ -152,37 +156,87 @@ function worldFx(dt) {
   }
 }
 
+// ---------- 声音（自己合成的，首次点击或按键后才能出声） ----------
+let ac, bank = {}, out;
+function audio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  out = ac.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 5; const g = ac.createGain(); g.gain.value = .8; out.connect(g).connect(ac.destination);
+  for (const n of ['shot0', 'shot1', 'shot2', 'empty', 'magout', 'magin'])
+    fetch(HERE + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((y, z) => ac.decodeAudioData(b, y, z))).then(b => bank[n] = b).catch(() => {});
+}
+function play(n, vol = 1, rate = 1) {
+  if (!ac || !bank[n]) return; const s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = bank[n]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(out); s.start();
+}
+
+// ---------- 弹量和换弹：左手离开护手 → 抓弹匣拔出 → 带新弹匣回来插入 → 握回护手 ----------
+function showAmmo() { $('ammo').firstElementChild.textContent = vm.ammo; $('ammo').classList.toggle('low', vm.ammo <= 6); $('ammo').classList.toggle('loading', vm.load >= 0); }
+function reload() { if (vm.load >= 0 || vm.ammo === CLIP || C.mode !== 'walk') return; vm.load = 0; vm.cue = 0; setAim(false); showAmmo(); }
+const step = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+function loading(dt) {
+  let hand = 0, drop = 0, tilt = 0, bump = 0;
+  if (vm.load >= 0) {
+    const t = vm.load += dt;
+    tilt = step(0, .3, t) * (1 - step(1.6, 2, t)); hand = step(.08, .36, t) * (1 - step(1.58, 1.9, t));
+    drop = t < .95 ? step(.44, .60, t) * .10 + step(.56, .86, t) * .36 : .46 - step(.98, 1.28, t) * .39 - step(1.36, 1.46, t) * .07;
+    bump = Math.max(0, 1 - Math.abs(t - 1.49) / .09) + .6 * Math.max(0, 1 - Math.abs(t - .47) / .07);
+    if (vm.cue === 0 && t > .42) { play('magout', .9); vm.cue = 1; }
+    if (vm.cue === 1 && t > 1.36) { play('magin', 1); vm.cue = 2; }
+    if (vm.cue === 2 && t > 1.48) { vm.ammo = CLIP; vm.cue = 3; showAmmo(); }
+    if (t >= LOAD) { vm.load = -1; showAmmo(); }
+  }
+  vm.armL.morphTargetInfluences[0] = hand;
+  vm.mag.position.set(-drop * .12, -drop, drop * .10); vm.left.position.copy(vm.mag.position);
+  vm.left.position.y -= Math.sin(Math.PI * hand) * .045 * (hand < 1 ? 1 : 0); vm.left.position.x -= Math.sin(Math.PI * hand) * .03;
+  return [tilt, bump];
+}
+
 // ---------- 每帧 ----------
 let last = 0, px = 0, pz = 0, yaw = 0, pitch = 0;
 const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || .016), cam = W.camera; last = now;
   // 摇杆推到底就跑
+  const walk = C.mode === 'walk'; stage.classList.toggle('looking', !walk); if (!walk) { firing = aiming = false; }
   if (touch) { const s = W.stick; (s.y < -.93 ? C.held.add('shift') : C.held.delete('shift')); }
   const speed = Math.hypot(cam.position.x - px, cam.position.z - pz) / dt; px = cam.position.x; pz = cam.position.z;
-  const move = Math.min(1, speed / 3.25), run = speed > 4.4 && !firing && !aiming;
+  const move = Math.min(1, speed / 3.25), run = speed > 4.4 && !firing && !aiming && vm.load < 0, [tilt, bump] = loading(dt);
   let dy = cam.rotation.y - yaw; if (Math.abs(dy) > 3) dy = 0; const dp = cam.rotation.x - pitch; yaw = cam.rotation.y; pitch = cam.rotation.x;
   vm.sx = ease(vm.sx, Math.max(-.05, Math.min(.05, dy * .55)), 12, dt); vm.sy = ease(vm.sy, Math.max(-.04, Math.min(.04, dp * .55)), 12, dt);
   vm.ads = ease(vm.ads, aiming ? 1 : 0, 14, dt); vm.raise = ease(vm.raise, 1, 9, dt); vm.run = ease(vm.run || 0, run ? 1 : 0, 9, dt);
   vm.bob += dt * (speed > .3 ? 5.2 + speed * .95 : 0); vm.amp = ease(vm.amp || 0, speed > .3 ? move : 0, 8, dt);
-  vm.cool -= dt; if (firing && vm.raise > .9) { if (vm.cool <= 0) { shoot(); vm.cool = Math.max(vm.cool, -.03) + SHOT; } }
+  vm.cool -= dt; if (firing && vm.raise > .9) { if (vm.cool <= 0 && vm.load < 0) { if (vm.ammo > 0) { shoot(); vm.cool = Math.max(vm.cool, -.03) + SHOT; } else { play('empty', .8); vm.cool = .3; reload(); } } }
   vm.age += dt; vm.rec *= Math.exp(-14 * dt);
   const lit = vm.age < FLASH || (vm.age === dt); vm.flash.visible = vm.port.visible = lit; vm.bolt.visible = !lit;
-  const a = vm.amp * (1 - vm.ads * .85), br = Math.sin(now * .0016) * .0016 * (1 - vm.ads * .7), P = vm.root.position, k = vm.ads;
-  P.set(VM_POS[0] * (1 - k) + ADS_POS[0] * k + Math.cos(vm.bob) * .009 * a + vm.sx, VM_POS[1] * (1 - k) + ADS_POS[1] * k - Math.abs(Math.sin(vm.bob)) * .011 * a + br - vm.sy + LOW * (1 - vm.raise), VM_POS[2] * (1 - k) + ADS_POS[2] * k + vm.rec * .014);
+  const a = vm.amp * (1 - vm.ads * .97), br = Math.sin(now * .0016) * .0016 * (1 - vm.ads * .93), P = vm.root.position, k = vm.ads;
+  P.set(VM_POS[0] * (1 - k) + ADS_POS[0] * k + Math.cos(vm.bob) * .009 * a + vm.sx * (1 - k * .96), VM_POS[1] * (1 - k) + ADS_POS[1] * k - Math.abs(Math.sin(vm.bob)) * .011 * a + br - vm.sy * (1 - k * .96) + LOW * (1 - vm.raise), VM_POS[2] * (1 - k) + ADS_POS[2] * k + vm.rec * .014 * (1 - k * .75));
   vm.root.rotation.set(vm.rec * .008 - (1 - vm.raise) * .7 - vm.run * .32 + vm.sy * .8, vm.run * .5 + vm.sx * 1.2, vm.sx * 1.4 + vm.run * .12, 'YXZ');
+  if (k > .01) { const q = 1 - k * .93; vm.root.rotation.x *= q; vm.root.rotation.y *= q; vm.root.rotation.z *= q; }
   P.y -= vm.run * .05;
+  P.x -= tilt * .05; P.y += tilt * .115 + bump * .008; P.z -= tilt * .10;                 // 换弹：枪收到胸前，弹匣朝左露出来
+  vm.root.rotation.x += tilt * .34 + bump * .02; vm.root.rotation.y += tilt * .06; vm.root.rotation.z -= tilt * .78;
   // 视场（引擎的 fov 是水平角）
-  const f = FOV + (FOV_ADS - FOV) * k, deg = 180 / Math.PI, vf = 2 * Math.atan(Math.tan(f / deg / 2) / cam.aspect) * deg;
+  vm.zoom = ease(vm.zoom || mag, mag, 14, dt);
+  const zoom = 1 + (vm.zoom - 1) * k * k, deg = 180 / Math.PI, vf = 2 * Math.atan(Math.tan((walk ? FOV : C.prefs.fov) / deg / 2) / zoom / cam.aspect) * deg;
   if (Math.abs(vf - cam.fov) > .01) { cam.fov = vf; cam.updateProjectionMatrix(); }
-  $('grab').hidden = touch || locked();
-  C.prefs.turn = 60 * (1 - .42 * k); $('cross').style.opacity = 1 - vm.run;
+  $('grab').hidden = touch || locked() || panel || !walk;
+  C.prefs.turn = +$('turn').value / zoom; $('cross').style.opacity = k > .3 ? 0 : 1 - vm.run; scope(k);
   worldFx(dt);
   // 枪上的光跟着场景走
   vm.sky.color.copy(W.skyLight.color); vm.sky.groundColor.copy(W.skyLight.groundColor); vm.sky.intensity = W.skyLight.intensity * 1.1;
   vm.sun.color.copy(W.sun.color); vm.sun.intensity = W.sun.intensity * .8;
   if (W.sunDir) vm.sun.position.copy(W.sunDir).applyQuaternion(cam.quaternion.clone().invert()).multiplyScalar(5);
   vm.pop.intensity = lit ? 3.2 : 0; vm.pop.position.copy(P).add(new T.Vector3(-.05, .2, -.62));
+}
+// 开镜：从步枪自己的短镜里看出去。镜片范围内把枪镂空，外圈虚化
+function scope(k) {
+  const el = $('scope'), on = k > .9, H = canvas.clientHeight, ratio = W.renderer.getPixelRatio();
+  el.classList.toggle('on', on); if (!on) { hole.value.z = 0; return; }
+  const t = Math.tan(FOV * Math.PI / 360) / W.camera.aspect, P = vm.root.position, d = .0585 - P.z, h = H / 2 / t;
+  const cx = P.x / d * h, cy = (P.y + .177) / d * h, r = .0134 / d * h;
+  hole.value.set((canvas.clientWidth / 2 + cx) * ratio, (H / 2 + cy) * ratio, r * ratio);
+  el.style.setProperty('--r', r + 'px'); el.style.setProperty('--x', cx + 'px'); el.style.setProperty('--y', -cy + 'px');
 }
 function drawGun() {
   const r = W.renderer, c = vm.cam; const vf = 2 * Math.atan(Math.tan(FOV * Math.PI / 360) / W.camera.aspect) * 180 / Math.PI;
@@ -192,62 +246,102 @@ function drawGun() {
 
 // ---------- 操作 ----------
 function spawn(key) {
-  window.liushi.setView(key, 'autumn', 'cloudy'); window.liushi.setMode('walk');
+  window.liushi.setView(key, W.climate, W.weather); window.liushi.setMode('walk');
   const cam = W.camera; cam.rotation.set(0, cam.rotation.y, 0, 'YXZ');
-  if (key !== 'stele') cam.rotation.y = Math.atan2(cam.position.x, cam.position.z + 34.9);
+  if (key === 'court' || key === 'gate') cam.rotation.y = Math.atan2(cam.position.x, cam.position.z + 34.9);
   skies.set(W, W.scene.background === grey ? skies.get(W) : W.scene.background);
-  setThermal(thermal); vm.raise = 0; vm.ads = 0; firing = aiming = false; C.prefs.speed = 3.25;
+  setThermal(thermal); vm.raise = 0; vm.ads = 0; firing = false; setAim(false);
 }
 function start(key) {
   spawn(key); playing = true; stage.classList.add('playing'); $('start').hidden = true; canvas.focus({ preventScroll: true });
   px = W.camera.position.x; pz = W.camera.position.z;
   if (!touch) lock();
 }
-const locked = () => document.pointerLockElement === canvas;
+const locked = () => document.pointerLockElement === canvas, focus = () => canvas.focus({ preventScroll: true });
 function lock() { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch {} }
-function menu() { playing = false; firing = false; document.exitPointerLock?.(); stage.classList.remove('playing'); $('start').hidden = false; $('tip').textContent = '选一个起点。'; W.invalidate(true); }
+function menu() { togglePanel(false); playing = false; firing = false; document.exitPointerLock?.(); stage.classList.remove('playing'); $('start').hidden = false; W.invalidate(true); }
+function setAim(v) { if (v && vm.load >= 0) v = false; aiming = v; $('aim').classList.toggle('on', v); $('mag').hidden = !v; }
+function setMag(m) { mag = m; $('mag').textContent = m + '×'; }
+// 拟真：不显示弹量，不开镜时没有准星；街机：都显示
+let real = false; try { real = localStorage.getItem('liushi-fps-style') === 'real'; } catch {}
+function setStyle(r) {
+  real = r; stage.classList.toggle('real', r); try { localStorage.setItem('liushi-fps-style', r ? 'real' : 'arcade'); } catch {}
+  for (const b of document.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', String((b.dataset.style === 'real') === r));
+}
+const nextMag = () => setMag(mag === 2 ? 3 : 2);
+function togglePanel(v = !panel) {                         // 设定图、场景调试
+  if (v === panel) return;
+  panel = v; firing = false; setAim(false); if (v) document.exitPointerLock?.();
+  $('toggle-panel').click(); stage.classList.toggle('paneled', v); $('panel').classList.toggle('on', v); W.invalidate(true); if (!v) focus();
+}
+function back() { window.liushi.setMode('walk'); const c = W.camera; c.rotation.set(0, c.rotation.y, 0, 'YXZ'); vm.raise = 0; focus(); }
 function bind() {
   for (const b of document.querySelectorAll('[data-spot]')) b.onclick = () => start(b.dataset.spot);
-  $('home').onclick = menu; $('mode').onclick = () => { setThermal(!thermal); canvas.focus({ preventScroll: true }); };
-  canvas.addEventListener('mousedown', e => { if (!playing) return; if (e.button === 0 && locked()) firing = true; if (e.button === 2) aiming = true; });
-  addEventListener('mouseup', e => { if (e.button === 0) firing = false; if (e.button === 2) aiming = false; });
+  const keep = f => () => { f(); focus(); };
+  $('home').onclick = menu; $('mode').onclick = keep(() => setThermal(!thermal)); $('panel').onclick = () => togglePanel(); $('back').onclick = back; $('mag').onclick = keep(nextMag);
+  $('reload').onclick = keep(reload); for (const n of ['pointerdown', 'keydown']) addEventListener(n, audio, { capture: true });
+  $('fov').addEventListener('input', () => { FOV = +$('fov').value; });
+  // 按住 Tab 时，点一下鼠标就切换拟真 / 街机
+  addEventListener('mousedown', e => { if (!$('keys').hidden && e.button === 0) { e.stopImmediatePropagation(); e.preventDefault(); const b = e.target.closest?.('[data-style]'); setStyle(b ? b.dataset.style === 'real' : !real); } }, { capture: true });
+  canvas.addEventListener('mousedown', e => {
+    if (!playing || C.mode !== 'walk') return;
+    if (panel) togglePanel(false);
+    if (e.button === 0 && locked()) firing = true; if (e.button === 2) setAim(true);
+  });
+  addEventListener('mouseup', e => { if (e.button === 0) firing = false; if (e.button === 2) setAim(false); });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('wheel', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
-  addEventListener('keydown', e => { if (!playing || e.repeat) return; if (e.code === 'KeyQ') setThermal(!thermal); if (e.code === 'Space') { firing = true; e.preventDefault(); } });
-  addEventListener('keyup', e => { if (e.code === 'Space') firing = false; });
-  addEventListener('blur', () => { firing = aiming = false; });
+  canvas.addEventListener('wheel', e => { if (C.mode !== 'walk') return; e.preventDefault(); e.stopImmediatePropagation(); if (aiming && Math.abs(e.deltaY) > 3) setMag(e.deltaY < 0 ? 3 : 2); }, { capture: true, passive: false });
+  addEventListener('keydown', e => {
+    if (!playing || document.querySelector('dialog[open]')) return;
+    if (e.code === 'Tab') { e.preventDefault(); $('keys').hidden = false; return; }
+    if (!$('keys').hidden && !e.repeat && (e.code === 'Digit1' || e.code === 'Digit2')) { setStyle(e.code === 'Digit1'); return; }
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.code === 'KeyQ' && C.mode !== 'fly') setThermal(!thermal);
+    if (e.code === 'KeyX') nextMag();
+    if (e.code === 'KeyP') togglePanel();
+    if (e.code === 'KeyR') reload();
+    if (e.code === 'KeyH') C.mode === 'walk' ? menu() : back();
+    if (e.code === 'KeyM') $('map-box').click();
+    if (e.code === 'Escape' && panel) togglePanel(false);
+    if (e.code === 'Space' && C.mode === 'walk' && !panel) { firing = true; e.preventDefault(); }
+  });
+  addEventListener('keyup', e => { if (e.code === 'Space') firing = false; if (e.code === 'Tab') $('keys').hidden = true; });
+  addEventListener('blur', () => { firing = false; setAim(false); $('keys').hidden = true; });
   // 手机：开火键按住连发，同时可以拖动转向
   const fire = $('fire'); let q = null;
   fire.addEventListener('pointerdown', e => { e.preventDefault(); fire.setPointerCapture(e.pointerId); q = [e.clientX, e.clientY]; firing = true; });
   fire.addEventListener('pointermove', e => { if (!q) return; C.look(e.clientX - q[0], e.clientY - q[1]); q = [e.clientX, e.clientY]; });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) fire.addEventListener(n, () => { q = null; firing = false; });
-  $('aim').addEventListener('click', () => { aiming = !aiming; $('aim').classList.toggle('on', aiming); });
+  $('aim').addEventListener('click', () => setAim(!aiming));
+  // 原来浮在画面上的季节、天气、房间入口和相机模式，收进场景调试
+  const box = $('control-panel'); box.prepend(document.querySelector('#keys .pick').cloneNode(true), $('park-tools'), document.querySelector('.view-controls'));
 }
 async function boot() {
   ({ world: W, ctl: C, THREE: T } = window.__H);
   grey = new T.Color(.40, .41, .40);
-  C.zoom = () => {};                                         // 双指和滚轮不再改视场
+  const zoom0 = C.zoom.bind(C); C.zoom = v => { if (C.mode !== 'walk') zoom0(v); };                                         // 双指和滚轮不再改视场
   if (touch) { const look = C.look.bind(C); C.look = (x, y) => look(x * 2.1, y * 2.1); }
   const make = W.mat.bind(W); W.mat = k => patch(make(k), GREY[k] ?? .34);
   for (const [k, m] of W.materials) patch(m, GREY[k] ?? .34);
-  patch(W.forest.mesh.material, .52, .55);
+  if (W.forest?.mesh) patch(W.forest.mesh.material, .52, .55);
   const clim = W.climateAt.bind(W); W.climateAt = (...a) => { clim(...a); skies.set(W, W.scene.background); if (thermal) W.scene.background = grey; };
   await buildGun(); setupWorldFx();
   const draw = W.draw.bind(W);
   W.draw = () => {
     if (playing) { frame(performance.now()); W.invalidate(false); }
-    const r = draw(); if (r && playing) drawGun(); return r;
+    const r = draw(); if (r && playing && C.mode === 'walk') drawGun(); return r;
   };
   bind(); setThermal(0);
-  $('prog').hidden = true; $('tip').textContent = touch ? '左手摇杆走路，推到底就跑。右手在画面上滑动转向，按住开火键连发，按着它滑也能转向。' : 'WASD 走路，鼠标转向，左键开火，右键瞄准，Shift 跑，Q 开关墨镜的灵成像。';
-  for (const b of document.querySelectorAll('[data-spot]')) b.disabled = false;
-  start('court');                                            // 打开就进游戏
-  window.__fps = { start, spirit: m => patch(m, 2, 1), spawn, setThermal, shoot, vm, fire: v => firing = v, aim: v => aiming = v, get W() { return W; }, get C() { return C; } };
+  if (touch) $('tip').textContent = '左手摇杆走路，推到底就跑。右手在画面上滑动转向，按住开火键连发，按着它滑也能转向。';
+  setMag(2); showAmmo(); setStyle(real);
+  for (const b of document.querySelectorAll('#control-panel [data-style]')) b.onclick = () => setStyle(b.dataset.style === 'real');
+  if (!$('workspace').classList.contains('hide-tools')) $('toggle-panel').click();
+  // 带机位或房间的旧链接照常打开那个机位，其余直接进游戏
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.has('view') || h.has('room')) { playing = true; stage.classList.add('playing'); $('start').hidden = true; } else start('court');
+  window.__fps = { start, spirit: m => patch(m, 2, 1), spawn, setThermal, shoot, vm, fire: v => firing = v, aim: setAim, mag: setMag, panel: togglePanel, reload, get W() { return W; }, get C() { return C; } };
 }
-let n = 4; const wait = setInterval(() => {
-  n = Math.min(94, n + 1.2); $('prog').firstElementChild.style.width = n + '%';
-  const l = $('loader');
-  if (l?.classList.contains('error')) { clearInterval(wait); $('tip').textContent = l.textContent.trim(); return; }
-  if (window.__H && window.liushi?.ready) { clearInterval(wait); boot().catch(e => { $('tip').textContent = '载入失败：' + e.message; console.error(e); }); }
-}, 120);
+const wait = setInterval(() => {
+  if (window.__H && window.liushi?.ready) { clearInterval(wait); boot().catch(e => { window.__fpsError = e.message; console.error(e); }); }
+}, 100);
 }
