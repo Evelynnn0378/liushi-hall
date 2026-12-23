@@ -74,6 +74,7 @@ self.addEventListener('fetch',event=>{
   const request=event.request,u=new URL(request.url);
   if(request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(scope))return;
   const path=u.pathname.slice(new URL(scope).pathname.length);
+  if(request.mode==='navigate'&&path.startsWith('fps'))return;
   if(request.mode==='navigate'){
     const key=same(path==='gallery.html'?'gallery.html':'index.html');
     event.respondWith((async()=>{
