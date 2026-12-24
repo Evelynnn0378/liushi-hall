@@ -381,8 +381,8 @@ function recover(f,all){
 function withHealth(f,events,status){
  const u=status.fatal;
  if(!u)return recover(f,events);
- const t=f-u.f,blend=ramp(t,0,6);
- const from=recover(f,events),to=livePose(f,[u]);
+ const t=f-u.f,low=isLeg(u.zone)||u.zone==='stomach',blend=low?ramp(t,profiles[u.zone][0]-6,profiles[u.zone][0]+18):ramp(t,0,6);
+ const from=recover(low?Math.min(f,u.f+4):f,events),to=livePose(f,[u]);
  for(let k in to)to[k]=lerpA(from[k],to[k],blend);
  return to
 }
@@ -486,4 +486,4 @@ function state(op,f,rig){
  return op.fn(f,rig)
 }
 
-return {maxHP,damage,life,readGLB,labels,paints,sphere,pick,burst,state,V}};
+return {maxHP,damage,life,readGLB,labels,profiles,paints,sphere,pick,burst,state,V}};

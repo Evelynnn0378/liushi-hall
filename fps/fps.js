@@ -206,11 +206,17 @@ async function buildElf() {
   // 血条：街机模式才有
   const bar = new T.Group(), strip = (w, h, c, z, o = 1) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: c, toneMapped: false, fog: false, transparent: o < 1, opacity: o })); m.position.z = z; bar.add(m); return m; };
   strip(.74, .085, 0x0c100e, 0, .75); const fill = strip(.70, .045, 0xd8512a, .004); bar.visible = false; W.scene.add(bar);
-  elf = { kit, rig, box, glow, pools, shade, bar, fill, shots: [], ops: [], f: IDLE, drawn: -9, id: 0, hp: kit.maxHP, dead: 0, inv: new T.Matrix4(), tmp: new T.Matrix4(), at: new T.Vector3(...[SPOT[0], SPOT[2], -SPOT[1]]) };
+  elf = { kit, rig, box, glow, fall, pools, shade, bar, fill, shots: [], ops: [], f: IDLE, drawn: -9, id: 0, hp: kit.maxHP, dead: 0, inv: new T.Matrix4(), tmp: new T.Matrix4(), at: new T.Vector3(...[SPOT[0], SPOT[2], -SPOT[1]]) };
   poseElf(); W.invalidate(true);
 }
+// 倒地节奏照电影 2:04（最后一枪 124.40 秒，后背着地 124.87 秒，手脚停稳 125.40 秒）：把原动作的时间轴压到 0.18 秒反应、0.5 秒着地、1 秒停稳
+function fall(zone, t) {
+  const D = elf.kit.profiles[zone][0], k = [[0, 0], [5.4, D], [15, D + 25], [30, D + 50]];
+  for (let i = 1; i < 4; i++) if (t <= k[i][0]) return k[i - 1][1] + (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]) * (k[i][1] - k[i - 1][1]);
+  return D + 20 + t;
+}
 function poseElf() {
-  const e = elf, { rig, kit } = e; rig.rig(e.f, e.shots); e.drawn = e.f;
+  const e = elf, { rig, kit } = e, end = e.dead ? e.shots.at(-1) : null; rig.rig(end ? end.f + fall(end.zone, e.f - end.f) : e.f, e.shots); e.drawn = e.f;
   for (const o of e.pools) o.count = 0;
   e.ops = e.ops.filter(o => o.hi > e.f);
   for (const op of e.ops) { const st = kit.state(op, e.f, rig), o = e.pools[op.paint]; if (st && o.count < 700) o.setMatrixAt(o.count++, e.tmp.compose(...st)); }
@@ -331,7 +337,7 @@ function frame(now) {
   vm.zoom = ease(vm.zoom || mag, mag, 14, dt);
   const zoom = 1 + (vm.zoom - 1) * k * k, deg = 180 / Math.PI, vf = 2 * Math.atan(Math.tan((walk ? FOV : C.prefs.fov) / deg / 2) / cam.aspect) * deg;
   if (Math.abs(vf - cam.fov) > .01) { cam.fov = vf; cam.updateProjectionMatrix(); }
-  $('grab').hidden = touch || locked() || panel || !walk;
+  $('grab').hidden = touch || locked() || panel || !walk; if (locked() && !begun) { begun = true; $('grab').textContent = '按任意键继续'; }
   C.prefs.turn = +$('turn').value / zoom; $('cross').style.opacity = k > .3 ? 0 : 1 - vm.run; scope(k);
   worldFx(dt);
   // 枪上的光跟着场景走
@@ -404,6 +410,7 @@ function start(key) {
   px = W.camera.position.x; pz = W.camera.position.z;
   if (!touch) lock();
 }
+let begun = false;
 const locked = () => document.pointerLockElement === canvas, focus = () => canvas.focus({ preventScroll: true });
 function lock() { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch {} }
 function menu() { togglePanel(false); playing = false; firing = false; document.exitPointerLock?.(); stage.classList.remove('playing'); $('start').hidden = false; W.invalidate(true); }
@@ -440,6 +447,8 @@ function bind() {
   canvas.addEventListener('wheel', e => { if (C.mode !== 'walk') return; e.preventDefault(); e.stopImmediatePropagation(); if (aiming && Math.abs(e.deltaY) > 3) setMag(e.deltaY < 0 ? 3 : 2); }, { capture: true, passive: false });
   addEventListener('keydown', e => {
     if (!playing || document.querySelector('dialog[open]')) return;
+    // 没锁住鼠标时，按任意键（或点一下）就进入；第一下只用来开始
+    if (!touch && !locked() && !panel && C.mode === 'walk' && !/^(Escape|KeyH|KeyP|KeyM)$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { lock(); if (!begun) { e.preventDefault(); return; } }
     if (e.code === 'Tab') { e.preventDefault(); $('keys').hidden = false; return; }
     if (!$('keys').hidden && !e.repeat && (e.code === 'Digit1' || e.code === 'Digit2')) { setStyle(e.code === 'Digit1'); return; }
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /TEXTAREA|SELECT/.test(e.target.tagName)) return;
