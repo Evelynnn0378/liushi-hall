@@ -337,7 +337,7 @@ function frame(now) {
   vm.zoom = ease(vm.zoom || mag, mag, 14, dt);
   const zoom = 1 + (vm.zoom - 1) * k * k, deg = 180 / Math.PI, vf = 2 * Math.atan(Math.tan((walk ? FOV : C.prefs.fov) / deg / 2) / cam.aspect) * deg;
   if (Math.abs(vf - cam.fov) > .01) { cam.fov = vf; cam.updateProjectionMatrix(); }
-  $('grab').hidden = touch || locked() || panel || !walk; if (locked() && !begun) { begun = true; $('grab').textContent = '按任意键继续'; }
+  $('grab').hidden = touch || locked() || panel || !walk || !$('keys').hidden; if (locked() && !begun) { begun = true; $('grab').textContent = '按任意键继续'; }
   C.prefs.turn = +$('turn').value / zoom; $('cross').style.opacity = k > .3 ? 0 : 1 - vm.run; scope(k);
   worldFx(dt);
   // 枪上的光跟着场景走
@@ -354,7 +354,7 @@ function scope(k) {
   const t = Math.tan(FOV * Math.PI / 360) / W.camera.aspect, P = vm.root.position, d = .0585 - P.z, h = H / 2 / t;
   const cx = P.x / d * h, cy = (P.y + .177) / d * h, r = .0134 / d * h;
   lens.r = r * ratio; lens.x = cx * ratio; lens.y = cy * ratio;
-  el.style.setProperty('--x', cx + 'px'); el.style.setProperty('--y', -cy + 'px');
+  el.style.setProperty('--x', cx + 'px'); el.style.setProperty('--y', -cy + 'px'); el.style.setProperty('--s', Math.min(1, r / 90).toFixed(2));
 }
 let fx;
 function buildFx() {
@@ -422,6 +422,24 @@ function setStyle(r) {
   real = r; stage.classList.toggle('real', r); try { localStorage.setItem('liushi-fps-style', r ? 'real' : 'arcade'); } catch {}
   for (const b of document.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', String((b.dataset.style === 'real') === r));
 }
+// 准星：腰射和开镜各选一种样式、一种颜色，记在浏览器里
+const MARKS = { cross: ['十字', 'M0-16V-7M0 7V16M-16 0H-7M7 0H16', 0], crossdot: ['十字加点', 'M0-16V-7M0 7V16M-16 0H-7M7 0H16', 1.7], dot: ['圆点', '', 2.4], ring: ['圆环', 'M-11 0A11 11 0 1 1 11 0A11 11 0 1 1-11 0', 1.6], tee: ['T 形', 'M0 6V16M-16 0H-6M6 0H16', 0], arrow: ['箭头', 'M-8 9L0 0L8 9', 0] };
+const INKS = { white: ['白', '#f4f1e4'], red: ['红', '#ff3a22'], green: ['绿', '#4dff5c'], cyan: ['青', '#35e6ff'], yellow: ['黄', '#ffe23a'], pink: ['粉', '#ff5ad1'] };
+const marks = { hip: ['cross', 'white'], ads: ['dot', 'red'] };
+try { const m = JSON.parse(localStorage.getItem('liushi-fps-mark')); for (const k in marks) if (MARKS[m?.[k]?.[0]] && INKS[m[k][1]]) marks[k] = m[k]; } catch {}
+function markSvg(style, ink) {
+  const [, d, dot] = MARKS[style], c = INKS[ink][1], one = (color, w, r) => (d ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}"/>` : '') + (dot ? `<circle r="${dot + r}" fill="${color}"/>` : '');
+  return `<svg viewBox="-20 -20 40 40" width="40" height="40" aria-hidden="true">${one('#000a', 3.6, .9)}${one(c, 2, 0)}</svg>`;
+}
+function showMarks() {
+  $('cross').innerHTML = markSvg(...marks.hip); $('scope').innerHTML = markSvg(...marks.ads); $('scope').style.setProperty('--ink', INKS[marks.ads[1]][1]);
+  for (const b of document.querySelectorAll('[data-mark]')) { const [k, i, v] = b.dataset.mark.split('-'); b.setAttribute('aria-pressed', String(marks[k][i] === v)); if (i === '0') b.innerHTML = markSvg(v, marks[k][1]); }
+}
+function setMark(id) { const [k, i, v] = id.split('-'); marks[k][i] = v; try { localStorage.setItem('liushi-fps-mark', JSON.stringify(marks)); } catch {} showMarks(); }
+function markPicker() {
+  const row = (k, i, set) => `<div class="${+i ? 'inks' : 'shapes'}">${Object.entries(set).map(([v, [n, c]]) => `<button type="button" data-mark="${k}-${i}-${v}" aria-label="${n}" title="${n}"${+i ? ` style="--ink:${c}"` : ''}></button>`).join('')}</div>`;
+  return [['hip', '腰射准星', '<small>拟真模式不显示</small>'], ['ads', '开镜准星', '']].map(([k, n, t]) => `<section><h3>${n}${t}</h3>${row(k, 0, MARKS)}${row(k, 1, INKS)}</section>`).join('');
+}
 const nextMag = () => setMag(mag === 2 ? 3 : 2);
 function togglePanel(v = !panel) {                         // 设定图、场景调试
   if (v === panel) return;
@@ -435,8 +453,10 @@ function bind() {
   $('home').onclick = menu; $('mode').onclick = keep(() => setThermal(!thermal)); $('panel').onclick = () => togglePanel(); $('back').onclick = back; $('mag').onclick = keep(nextMag);
   $('reload').onclick = keep(reload); for (const n of ['pointerdown', 'keydown']) addEventListener(n, audio, { capture: true });
   $('fov').addEventListener('input', () => { FOV = +$('fov').value; });
-  // 按住 Tab 时，点一下鼠标就切换拟真 / 街机
-  addEventListener('mousedown', e => { if (!$('keys').hidden && e.button === 0) { e.stopImmediatePropagation(); e.preventDefault(); const b = e.target.closest?.('[data-style]'); setStyle(b ? b.dataset.style === 'real' : !real); } }, { capture: true });
+  // 按住 Tab：放出鼠标指针来点选，松开后自动锁回
+  let relock = false;
+  const keysOff = () => { if ($('keys').hidden) return; $('keys').hidden = true; if (relock && playing && !panel) lock(); relock = false; };
+  addEventListener('mousedown', e => { if (!$('keys').hidden && e.button === 0) { e.stopImmediatePropagation(); e.preventDefault(); const b = e.target.closest?.('[data-style],[data-mark]'); if (b) b.dataset.mark ? setMark(b.dataset.mark) : setStyle(b.dataset.style === 'real'); } }, { capture: true });
   canvas.addEventListener('mousedown', e => {
     if (!playing || C.mode !== 'walk') return;
     if (panel) togglePanel(false);
@@ -448,8 +468,8 @@ function bind() {
   addEventListener('keydown', e => {
     if (!playing || document.querySelector('dialog[open]')) return;
     // 没锁住鼠标时，按任意键（或点一下）就进入；第一下只用来开始
-    if (!touch && !locked() && !panel && C.mode === 'walk' && !/^(Escape|KeyH|KeyP|KeyM)$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { lock(); if (!begun) { e.preventDefault(); return; } }
-    if (e.code === 'Tab') { e.preventDefault(); $('keys').hidden = false; return; }
+    if (!touch && !locked() && !panel && $('keys').hidden && C.mode === 'walk' && !/^(Escape|KeyH|KeyP|KeyM)$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { lock(); if (!begun) { e.preventDefault(); return; } }
+    if (e.code === 'Tab') { e.preventDefault(); if ($('keys').hidden) { $('keys').hidden = false; firing = false; setAim(false); if (relock = locked()) document.exitPointerLock(); } return; }
     if (!$('keys').hidden && !e.repeat && (e.code === 'Digit1' || e.code === 'Digit2')) { setStyle(e.code === 'Digit1'); return; }
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.code === 'KeyQ' && C.mode !== 'fly') setThermal(!thermal);
@@ -461,8 +481,8 @@ function bind() {
     if (e.code === 'Escape' && panel) togglePanel(false);
     if (e.code === 'Space' && C.mode === 'walk' && !panel) { jump(); e.preventDefault(); }
   });
-  addEventListener('keyup', e => { if (e.code === 'Tab') $('keys').hidden = true; });
-  addEventListener('blur', () => { firing = false; setAim(false); $('keys').hidden = true; });
+  addEventListener('keyup', e => { if (e.code === 'Tab') keysOff(); });
+  addEventListener('blur', () => { firing = false; setAim(false); relock = false; keysOff(); });
   // 手机：开火键按住连发，同时可以拖动转向
   const fire = $('fire'); let q = null;
   fire.addEventListener('pointerdown', e => { e.preventDefault(); fire.setPointerCapture(e.pointerId); q = [e.clientX, e.clientY]; firing = true; });
@@ -470,7 +490,9 @@ function bind() {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) fire.addEventListener(n, () => { q = null; firing = false; });
   $('aim').addEventListener('click', () => setAim(!aiming));
   // 原来浮在画面上的季节、天气、房间入口和相机模式，收进场景调试
-  const box = $('control-panel'); box.prepend(document.querySelector('#keys .pick').cloneNode(true), $('park-tools'), document.querySelector('.view-controls'));
+  const box = $('control-panel'); const mk = document.createElement('div'); mk.className = 'marks'; mk.innerHTML = markPicker();
+  box.addEventListener('click', e => { const b = e.target.closest('[data-mark]'); if (b) setMark(b.dataset.mark); });
+  box.prepend(document.querySelector('#keys .pick').cloneNode(true), mk, $('park-tools'), document.querySelector('.view-controls'));
 }
 async function boot() {
   ({ world: W, ctl: C, THREE: T } = window.__H);
@@ -487,7 +509,7 @@ async function boot() {
     if (playing) { frame(performance.now()); W.invalidate(false); }
     const r = draw(); if (r && playing && C.mode === 'walk') drawGun(); return r;
   };
-  bind(); setThermal(0); buildElf().catch(e => console.error(e));
+  $('marks').innerHTML = markPicker(); bind(); showMarks(); setThermal(0); buildElf().catch(e => console.error(e));
   if (touch) $('tip').textContent = '左手摇杆走路，推到底就跑。右手在画面上滑动转向，按住开火键连发，按着它滑也能转向。';
   setMag(2); showAmmo(); setStyle(real);
   for (const b of document.querySelectorAll('#control-panel [data-style]')) b.onclick = () => setStyle(b.dataset.style === 'real');

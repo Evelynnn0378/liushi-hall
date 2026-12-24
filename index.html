@@ -365,7 +365,7 @@ html.hall-phone,html.hall-phone body{width:100%;height:100%;overflow:hidden;over
         if (window.__fps || l.classList.contains('error') || window.__fpsError) { clearInterval(timer); boot.remove(); }
       }, 100);
       try {
-        const [r] = await Promise.all([fetch(entries[0]), run('fps/fps.js?v=2363aa7642')]);
+        const [r] = await Promise.all([fetch(entries[0]), run('fps/fps.js?v=7649fd1859')]);
         if (!r.ok) throw Error('引擎载入失败');
         let e = await r.text(); const at = e.lastIndexOf('window.liushi={'), tail = e.slice(at, at + 1500);
         const ctl = tail.match(/snapshot:\(\)=>([\w$]+)\.snapshot/)?.[1], world = tail.match(/image:\(\)=>\(([\w$]+)\.invalidate/)?.[1], three = e.match(/new ([\w$]+)\.InstancedBufferGeometry/)?.[1];
@@ -392,10 +392,9 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#14181
 #stage .stage-bottom{inset:0;padding:0;display:block;z-index:2}
 #stage #map-box,.hall-phone #stage #map-box{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));bottom:auto;width:clamp(74px,12vw,150px);opacity:.88}
 #cross{position:absolute;left:50%;top:50%;z-index:2;pointer-events:none;transition:opacity .12s}
-#cross i{position:absolute;background:#f4f1e4;box-shadow:0 0 2px #000c;width:2px;height:9px;left:-1px}
-#cross i:nth-child(1){top:-16px}#cross i:nth-child(2){top:7px}#cross i:nth-child(3){width:9px;height:2px;left:-16px;top:-1px}#cross i:nth-child(4){width:9px;height:2px;left:7px;top:-1px}
+#cross svg{display:block;transform:translate(-50%,-50%)}
 #scope{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .1s;--c:calc(50% + var(--x,0px)) calc(50% + var(--y,0px))}#scope.on{opacity:1}
-#scope::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--c),#ff3a22 1.6px,#ff3a2255 3.4px,#0000 6px)}
+#scope svg{position:absolute;left:calc(50% + var(--x,0px));top:calc(50% + var(--y,0px));transform:translate(-50%,-50%) scale(var(--s,1));filter:drop-shadow(0 0 2.5px var(--ink))}
 #hud{position:absolute;inset:0;z-index:3;pointer-events:none;color:#f4f1e4}
 #hud button{pointer-events:auto;touch-action:manipulation;background:#101613b0;border:1px solid #f4f1e455;color:#f4f1e4;font-size:14px;min-height:44px;border-radius:22px;padding:0 16px}
 #hud button:active,#hud button.on{background:#d8512a;border-color:#ffd9a8}
@@ -417,9 +416,12 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#14181
 #hall-stick span{width:44px;height:44px}
 #tab{position:absolute;left:18px;bottom:16px;font-size:13px;opacity:.7;text-shadow:0 1px 3px #000}.hall-phone #tab{display:none}
 #grab{position:absolute;left:50%;top:64%;transform:translateX(-50%);padding:12px 26px;border-radius:6px;background:#101613cc;font-size:20px;font-weight:700;white-space:nowrap}#grab[hidden]{display:none}
-#keys{position:absolute;inset:0;z-index:12;display:grid;place-content:center;background:#0c100e8c;color:#f4f1e4;pointer-events:none}#keys[hidden]{display:none}
+#keys{position:absolute;inset:0;z-index:12;display:grid;place-content:center;background:#0c100e8c;color:#f4f1e4;pointer-events:auto;cursor:default}#keys[hidden]{display:none}
 #keys>div{padding:22px 30px 26px;background:#141815f5;border-radius:8px}#keys p{margin:0 0 16px;font-size:13px;opacity:.7;text-align:center}#keys dl{margin:0;display:grid;grid-template-columns:auto auto;justify-content:center;gap:clamp(3px,1vh,9px) 26px;font-size:15px;line-height:1.4}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.pick button{pointer-events:auto;padding:10px 14px;border-radius:6px;border:1px solid #f4f1e440;color:#f4f1e4;font-size:12px;line-height:1.4;text-align:left}.pick b{display:block;font-size:17px}.pick button[aria-pressed=true]{background:#d8512a;border-color:#ffd9a8}#control-panel .pick{margin-bottom:14px}
+.cols{display:grid;grid-template-columns:auto auto;gap:34px;align-items:start}.marks section+section{margin-top:20px}.marks h3{margin:0 0 8px;font-size:15px}.marks small{margin-left:8px;font-weight:400;font-size:12px;opacity:.65}
+.shapes,.inks{display:flex;gap:6px}.inks{margin-top:8px;gap:12px;padding-left:5px}.marks button{padding:0;min-height:0;cursor:pointer;color:#f4f1e4}.shapes button{width:46px;height:46px;display:grid;place-content:center;border-radius:6px;border:1px solid #f4f1e433;background:#4b5a55}.shapes button[aria-pressed=true]{border:2px solid #d8512a;background:#33403b}
+.inks button{width:28px;height:28px;border-radius:50%;border:0;background:var(--ink);outline:1px solid #0008}.inks button[aria-pressed=true]{outline:2px solid #f4f1e4;outline-offset:3px}#control-panel .marks{margin-bottom:18px}#control-panel .shapes button{width:42px;height:42px}
 #stage.real :is(#ammo,#cross){display:none}#keys dt{font-weight:700;text-align:right}#keys dd{margin:0;opacity:.88}
 #start{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,5vh,56px) max(clamp(20px,5vw,72px),env(safe-area-inset-left));color:#f4f1e4;background:linear-gradient(0deg,#0c100ef2 8%,#0c100e99 45%,#0c100e33 75%)}
 #start[hidden]{display:none}#start h1{margin:0 0 10px;font-size:clamp(24px,6vh,44px);line-height:1.08;font-weight:800}
@@ -439,7 +441,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#14181
 #boot{position:fixed;inset:0;z-index:50;display:grid;place-content:center;gap:14px;text-align:center;background:#141815;color:#f4f1e4;font:16px/1.5 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 #boot b{font-size:26px}#boot i{display:block;width:min(280px,70vw);height:3px;background:#f4f1e430;margin:auto}#boot i::after{content:"";display:block;height:100%;width:var(--p,4%);background:#d8512a;transition:width .3s}
 @media (prefers-reduced-motion:reduce){#cross,#scope,#boot i::after{transition:none}}
-@media (max-height:620px){#keys dl{grid-template-columns:auto auto auto auto;gap:4px 18px;font-size:14px}#keys>div{padding:14px 22px 16px}#keys p{margin-bottom:8px}}
+@media (max-width:820px){.cols{gap:20px}#keys dl{font-size:13px;column-gap:14px}.shapes button{width:40px;height:40px}}
+@media (max-height:620px){#keys dl{gap:2px 18px;font-size:14px}.marks section+section{margin-top:12px}#keys>div{padding:14px 22px 16px}#keys p{margin-bottom:8px}}
 </style><!--/fps--></head>
 <body><!--fps--><div id="boot"><b>流石会馆</b><span>正在载入</span><i></i></div><!--/fps--><div id="app-shell">
   <header class="topbar">
@@ -513,11 +516,11 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#14181
         <button type="button" data-hold="d" aria-label="向右">→</button>
         <button type="button" data-hold="e" aria-label="上升">升</button><button type="button" data-hold="q" aria-label="下降">降</button>
       </div>
-      <!--fps--><div id="scope"></div><div id="cross"><i></i><i></i><i></i><i></i></div>
+      <!--fps--><div id="scope"></div><div id="cross"></div>
 <div id="hud"><div id="bar"><button id="mode" type="button">灵成像：关</button><button id="panel" type="button"><kbd>P</kbd>设定图 / 调试</button><button id="home" type="button"><kbd>H</kbd>换起点</button></div>
-<div id="ammo" aria-label="弹量"><b>30</b>/ 30</div><div id="tab">按住 Tab 看操作</div><div id="grab" hidden>按任意键开始</div><button id="back" type="button"><kbd>H</kbd>回到第一人称</button>
+<div id="ammo" aria-label="弹量"><b>30</b>/ 30</div><div id="tab">按住 Tab 看操作、换准星</div><div id="grab" hidden>按任意键开始</div><button id="back" type="button"><kbd>H</kbd>回到第一人称</button>
 <button class="t" id="mag" type="button" hidden>2×</button><button class="t" id="aim" type="button">瞄准</button><button class="t" id="reload" type="button">换弹</button><button class="t" id="fire" type="button">开火</button></div>
-<div id="keys" hidden><div><div class="pick"><button type="button" data-style="real"><b>拟真</b>没有弹量、血条和腰射准星</button><button type="button" data-style="arcade"><b>街机</b>显示弹量、血条和准星</button></div><p>点鼠标左键切换，或按 1、2</p><dl><dt>W A S D</dt><dd>走路</dd><dt>Shift</dt><dd>跑</dd><dt>鼠标</dt><dd>转向</dd><dt>空格</dt><dd>跳</dd><dt>左键</dt><dd>开火</dd><dt>按住右键</dt><dd>开镜</dd><dt>滚轮 / X</dt><dd>开镜时切换 2 倍、3 倍</dd><dt>R</dt><dd>换弹</dd><dt>Q</dt><dd>墨镜灵成像</dd><dt>P</dt><dd>设定图、场景调试</dd><dt>M</dt><dd>会馆舆图</dd><dt>H</dt><dd>换起点</dd><dt>Esc</dt><dd>松开鼠标</dd></dl></div></div>
+<div id="keys" hidden><div><div class="pick"><button type="button" data-style="real"><b>拟真</b>没有弹量、血条和腰射准星</button><button type="button" data-style="arcade"><b>街机</b>显示弹量、血条和准星</button></div><p>用鼠标点选，松开 Tab 回到游戏</p><div class="cols"><div id="marks" class="marks"></div><dl><dt>W A S D</dt><dd>走路</dd><dt>Shift</dt><dd>跑</dd><dt>鼠标</dt><dd>转向</dd><dt>空格</dt><dd>跳</dd><dt>左键</dt><dd>开火</dd><dt>按住右键</dt><dd>开镜</dd><dt>滚轮 / X</dt><dd>开镜时切换 2 倍、3 倍</dd><dt>R</dt><dd>换弹</dd><dt>Q</dt><dd>墨镜灵成像</dd><dt>P</dt><dd>设定图、场景调试</dd><dt>M</dt><dd>会馆舆图</dd><dt>H</dt><dd>换起点</dd><dt>Esc</dt><dd>松开鼠标</dd></dl></div></div></div>
 <div id="start" hidden><h1>从哪里开始</h1><p id="tip"></p><div id="spots"><button type="button" data-spot="court">主殿前石坪</button><button type="button" data-spot="gate">山门</button><button type="button" data-spot="stele">林间碑林</button><button type="button" data-spot="lake">湖心楼阁</button></div></div>
 <!--/fps--><div id="loader" role="status"><span></span><b>正在载入三维场景</b></div>
     </section>
