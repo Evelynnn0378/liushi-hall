@@ -76,8 +76,8 @@ function readGLB(buffer){
  }
  function update(){root.updateMatrixWorld(true);skeleton.update()}
  function point(i,offset){return at(i).add(V(...offset).applyQuaternion(delta[i]))}
- function rig(f,events=null){
-  const status=life(events||film,f);const p=events?withHealth(f,events,status):moviePose(f);
+ function rig(f,events=null,mod=null){
+  const status=life(events||film,f);const p=events?withHealth(f,events,status):moviePose(f);if(mod)mod(p);
   const [x,y,z,hp,tp,tr,tw,hp2,hy,hr,base]=p.body;
   B[64].position.set(x,y,z);
   set(64,rot(hp,base,tr*.15));

@@ -365,7 +365,7 @@ html.hall-phone,html.hall-phone body{width:100%;height:100%;overflow:hidden;over
         if (window.__fps || l.classList.contains('error') || window.__fpsError) { clearInterval(timer); boot.remove(); }
       }, 100);
       try {
-        const [r] = await Promise.all([fetch(entries[0]), run('fps/fps.js?v=766e24d616')]);
+        const [r] = await Promise.all([fetch(entries[0]), run('fps/fps.js?v=a790aff44e')]);
         if (!r.ok) throw Error('引擎载入失败');
         let e = await r.text(); const at = e.lastIndexOf('window.liushi={'), tail = e.slice(at, at + 1500);
         const ctl = tail.match(/snapshot:\(\)=>([\w$]+)\.snapshot/)?.[1], world = tail.match(/image:\(\)=>\(([\w$]+)\.invalidate/)?.[1], three = e.match(/new ([\w$]+)\.InstancedBufferGeometry/)?.[1];
@@ -395,6 +395,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#14181
 #cross svg{display:block;transform:translate(-50%,-50%)}
 #scope{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .1s;--c:calc(50% + var(--x,0px)) calc(50% + var(--y,0px))}#scope.on{opacity:1}
 #scope svg{position:absolute;left:calc(50% + var(--x,0px));top:calc(50% + var(--y,0px));transform:translate(-50%,-50%) scale(var(--s,1));filter:drop-shadow(0 0 2.5px var(--ink))}
+#flash{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:#5ff3ef;mix-blend-mode:screen}
 #hud{position:absolute;inset:0;z-index:3;pointer-events:none;color:#f4f1e4}
 #hud button{pointer-events:auto;touch-action:manipulation;background:#101613b0;border:1px solid #f4f1e455;color:#f4f1e4;font-size:14px;min-height:44px;border-radius:22px;padding:0 16px}
 #hud button:active,#hud button.on{background:#d8512a;border-color:#ffd9a8}
@@ -410,6 +411,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#14181
 .hall-phone #hud #fire{width:88px;height:88px;right:var(--e);bottom:30px;font-size:17px;font-weight:700}
 .hall-phone #hud #aim{width:60px;height:60px;right:calc(var(--e) + 100px);bottom:22px}
 .hall-phone #hud #reload{width:52px;height:52px;min-height:0;right:calc(var(--e) + 82px);bottom:96px;font-size:13px}
+.hall-phone #hud #swap{width:52px;height:52px;min-height:0;right:calc(var(--e) + 12px);bottom:130px;font-size:13px}.hall-phone .arm2 #reload,.arm2 #reload{opacity:.35}
+#ammo.word b{font-size:30px}.hall-phone #ammo.word b{font-size:20px}
 .hall-phone #hud #mag{width:48px;height:48px;right:calc(var(--e) + 172px);bottom:28px;font-weight:700}
 .hall-phone #ammo{right:auto;left:50%;bottom:12px;transform:translateX(-50%);font-size:14px}.hall-phone #ammo b{font-size:28px}
 .hall-phone.hall-phone #stage.movable #hall-stick{display:block;z-index:4;width:112px;height:112px;bottom:26px;left:max(26px,env(safe-area-inset-left));background:#10161370}
@@ -516,11 +519,11 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#14181
         <button type="button" data-hold="d" aria-label="向右">→</button>
         <button type="button" data-hold="e" aria-label="上升">升</button><button type="button" data-hold="q" aria-label="下降">降</button>
       </div>
-      <!--fps--><div id="scope"></div><div id="cross"></div>
+      <!--fps--><div id="flash"></div><div id="scope"></div><div id="cross"></div>
 <div id="hud"><div id="bar"><button id="mode" type="button">灵成像：关</button><button id="panel" type="button"><kbd>P</kbd>设定图 / 调试</button><button id="home" type="button"><kbd>H</kbd>换起点</button></div>
 <div id="ammo" aria-label="弹量"><b>30</b>/ 30</div><div id="tab">按住 Tab 看操作、换准星</div><div id="grab" hidden>按任意键开始</div><button id="back" type="button"><kbd>H</kbd>回到第一人称</button>
-<button class="t" id="mag" type="button" hidden>2×</button><button class="t" id="aim" type="button">瞄准</button><button class="t" id="reload" type="button">换弹</button><button class="t" id="fire" type="button">开火</button></div>
-<div id="keys" hidden><div><div class="pick"><button type="button" data-style="real"><b>拟真</b>没有弹量、血条和腰射准星</button><button type="button" data-style="arcade"><b>街机</b>显示弹量、血条和准星</button></div><p>用鼠标点选，松开 Tab 回到游戏</p><div class="cols"><div id="marks" class="marks"></div><dl><dt>W A S D</dt><dd>走路</dd><dt>Shift</dt><dd>跑</dd><dt>鼠标</dt><dd>转向</dd><dt>空格</dt><dd>跳</dd><dt>左键</dt><dd>开火</dd><dt>按住右键</dt><dd>开镜</dd><dt>滚轮 / X</dt><dd>开镜时切换 2 倍、3 倍</dd><dt>R</dt><dd>换弹</dd><dt>Q</dt><dd>墨镜灵成像</dd><dt>P</dt><dd>设定图、场景调试</dd><dt>M</dt><dd>会馆舆图</dd><dt>H</dt><dd>换起点</dd><dt>Esc</dt><dd>松开鼠标</dd></dl></div></div></div>
+<button class="t" id="mag" type="button" hidden>2×</button><button class="t" id="aim" type="button">瞄准</button><button class="t" id="reload" type="button">换弹</button><button class="t" id="swap" type="button">换枪</button><button class="t" id="fire" type="button">开火</button></div>
+<div id="keys" hidden><div><div class="pick"><button type="button" data-style="real"><b>拟真</b>没有弹量、血条和腰射准星</button><button type="button" data-style="arcade"><b>街机</b>显示弹量、血条和准星</button></div><p>用鼠标点选，松开 Tab 回到游戏</p><div class="cols"><div id="marks" class="marks"></div><dl><dt>W A S D</dt><dd>走路</dd><dt>Shift</dt><dd>跑</dd><dt>鼠标</dt><dd>转向</dd><dt>空格</dt><dd>跳</dd><dt>左键</dt><dd>开火</dd><dt>按住右键</dt><dd>开镜</dd><dt>开镜时滚轮</dt><dd>切换 2 倍、3 倍（或 X）</dd><dt>R</dt><dd>换弹</dd><dt>滚轮 / F</dt><dd>换枪（或 1 步枪、2 锁链枪）</dd><dt>Q</dt><dd>墨镜灵成像</dd><dt>P</dt><dd>设定图、场景调试</dd><dt>M</dt><dd>会馆舆图</dd><dt>H</dt><dd>换起点</dd><dt>Esc</dt><dd>松开鼠标</dd></dl></div></div></div>
 <div id="start" hidden><h1>从哪里开始</h1><p id="tip"></p><div id="spots"><button type="button" data-spot="court">主殿前石坪</button><button type="button" data-spot="gate">山门</button><button type="button" data-spot="stele">林间碑林</button><button type="button" data-spot="lake">湖心楼阁</button></div></div>
 <!--/fps--><div id="loader" role="status"><span></span><b>正在载入三维场景</b></div>
     </section>
