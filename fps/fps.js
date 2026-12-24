@@ -328,7 +328,7 @@ async function buildArc() {
   const kick = new T.Group(); let glow; kick.visible = false; vm.root.add(kick);
   for (const d of data) {
     const hand = d.name[0] === 'a', lum = d.color[0] * .3 + d.color[1] * .6 + d.color[2] * .1, g = part(d);
-    if (d.name === 'glow') { g.translate(0, 0, .098); glow = new T.Mesh(g, patch(plain(0x3c5cff), .8, .1)); glow.position.z = -.098; glow.frustumCulled = false; kick.add(glow); continue; }
+    if (d.name === 'glow') { g.translate(0, 0, .1075); glow = new T.Mesh(g, patch(plain(0x3c5cff), .8, .1)); glow.position.z = -.1075; glow.frustumCulled = false; kick.add(glow); continue; }
     const m = new T.MeshStandardMaterial({ roughness: d.rough, metalness: 0, side: T.DoubleSide, map: hand ? vm.armTex : null }); if (!hand) m.color.setRGB(...d.color).multiplyScalar(.8);
     const o = new T.Mesh(g, patch(m, hand ? .60 : .055 + lum * .9, hand ? .5 : .22)); o.frustumCulled = false; kick.add(o);
   }
