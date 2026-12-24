@@ -121,7 +121,7 @@ function readGLB(buffer){
    }
    update()
   }
-  const h=status.hit,dt=h?f-h.f:999,dying=status.fatal,dead=dying?ramp(dt,4,events?26:19):0;
+  const h=status.hit,dt=h?f-h.f:999,dying=status.fatal,dead=Math.max(p.out||0,dying?ramp(dt,4,events?26:19):0);
   let gz=0,gx=0;
   const recent=(events||film).filter(h=>h.f<=f&&f-h.f<36).slice(-3);
   if(recent.length){
@@ -158,7 +158,7 @@ function readGLB(buffer){
   let floor=Math.min(2,skinAll());
   let grounded=events?(status.fatal?1-ramp(f-status.fatal.f,7,13):1):1-ramp(f,89,94);
   if(!events?.length&&events!==null)grounded=1;
-  B[64].position.y+=floor<0?-floor+.0005:-Math.min(.018,floor*.95)*Math.max(grounded||0,ramp(-hp,69,83));
+  B[64].position.y+=floor<0?-floor+.0005:-(p.snap?floor:Math.min(.018,floor*.95))*Math.max(grounded||0,ramp(-hp,69,83));
   update();return p
  }
  return {skinned,skinAll,expression,deform,B,mesh,root,at,rig,point,update,doc,bin,bind,world,delta,imgdata,geometry,skin,skeleton}
@@ -486,4 +486,4 @@ function state(op,f,rig){
  return op.fn(f,rig)
 }
 
-return {maxHP,damage,life,moviePose,readGLB,labels,profiles,paints,sphere,pick,burst,state,V}};
+return {maxHP,damage,life,moviePose,livePose,readGLB,labels,profiles,paints,sphere,pick,burst,state,V}};

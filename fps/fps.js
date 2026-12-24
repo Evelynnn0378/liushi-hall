@@ -210,7 +210,7 @@ async function buildElf() {
   const bar = new T.Group(), strip = (w, h, c, z, o = 1) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: c, toneMapped: false, fog: false, transparent: o < 1, opacity: o })); m.position.z = z; bar.add(m); return m; };
   strip(.74, .085, 0x0c100e, 0, .75); const fill = strip(.70, .045, 0xd8512a, .004); bar.visible = false; W.scene.add(bar);
   const zapLight = new T.PointLight(0x7ffff2, 0, 26, 1.6); W.scene.add(zapLight);          // 落雷的光，一开始就放进场景，免得第一次落雷时卡一下
-  elf = { kit, rig, box, glow, white, zapLight, fall, pools, shade, bar, fill, shots: [], ops: [], f: IDLE, drawn: -9, id: 0, hp: kit.maxHP, dead: 0, inv: new T.Matrix4(), tmp: new T.Matrix4(), at: new T.Vector3(...[SPOT[0], SPOT[2], -SPOT[1]]) };
+  elf = { kit, rig, box, yaw: box.rotation.y, glow, white, zapLight, fall, pools, shade, bar, fill, shots: [], ops: [], f: IDLE, drawn: -9, id: 0, hp: kit.maxHP, dead: 0, inv: new T.Matrix4(), tmp: new T.Matrix4(), at: new T.Vector3(...[SPOT[0], SPOT[2], -SPOT[1]]) };
   poseElf(); W.invalidate(true);
 }
 // 倒地节奏照电影 2:04（最后一枪 124.40 秒，后背着地 124.87 秒，手脚停稳 125.40 秒）：把原动作的时间轴压到 0.18 秒反应、0.5 秒着地、1 秒停稳
@@ -220,7 +220,7 @@ function fall(zone, t) {
   return D + 20 + t;
 }
 function poseElf() {
-  const e = elf, { rig, kit } = e, end = e.dead ? e.shots.at(-1) : null; rig.rig(end ? end.f + fall(end.zone, e.f - end.f) : e.f, e.shots, e.stun || e.bound ? p => { if (e.stun) stunPose(p, e); if (e.bound) boundPose(p, e.bound); } : null); e.drawn = e.f; if (e.bound) wrapElf(e.bound);
+  const e = elf, { rig, kit } = e, end = e.dead ? e.shots.at(-1) : null; rig.rig(end ? end.f + fall(end.zone, e.f - end.f) : e.f, e.shots, e.stun || e.bound ? p => { if (e.stun) stunPose(p, e); if (e.bound) boundPose(p, e.bound, down(e) ? .2 : 1); } : null); e.drawn = e.f; if (e.stun) placeStun(e); if (e.bound) wrapElf(e.bound);
   for (const o of e.pools) o.count = 0;
   e.ops = e.ops.filter(o => o.hi > e.f);
   for (const op of e.ops) { const st = kit.state(op, e.f, rig), o = e.pools[op.paint]; if (st && o.count < 700) o.setMatrixAt(o.count++, e.tmp.compose(...st)); }
@@ -230,27 +230,27 @@ function poseElf() {
 }
 function tickElf(dt) {
   const e = elf; if (!e) return; const cam = W.camera; e.f += dt * 30;
-  if (e.dead && performance.now() - e.dead > BACK * 1000) { e.shots = []; e.ops = []; e.f = IDLE; e.drawn = -9; e.hp = e.kit.maxHP; e.dead = 0; e.stun = null; if (e.bound) freeElf(); }
+  if (e.dead && performance.now() - e.dead > BACK * 1000) { e.shots = []; e.ops = []; e.f = IDLE; e.drawn = -9; e.hp = e.kit.maxHP; e.dead = 0; e.stun = null; e.at.set(SPOT[0], SPOT[2], -SPOT[1]); settle(e); if (e.bound) freeElf(); }
   const a = W.skyLight, b = W.sun, lit = n => 1.1 * (1 - Math.exp(-1.2 * (a.color[n] * a.intensity * .6 + b.color[n] * b.intensity * .5))); e.glow.value.setRGB(lit('r'), lit('g'), lit('b')); if (arc?.flash) e.glow.value.lerp(new T.Color(1.25, 1.75, 1.72), arc.flash * .7 * (arc.near || 0)); e.white.value = arc?.white || 0;
   // 离得远、背对着、或只是站着呼吸时少算
   const far = cam.position.distanceTo(e.at), hurt = e.shots.length && e.f - e.shots.at(-1).f < 60;
   if (e.bound) e.bound.t += dt;
-  if (e.stun && (e.stun.t += dt) > STUN + RISE) e.stun = null;
+  if (e.stun) { if (!e.dead) e.stun.t += dt; else e.stun.keep ??= !!down(e) && e.stun.t > .3; if (e.stun.t > STUN + SIT + RISE) stood(e); }
   if (hurt || e.bound || e.stun || (far < 90 && e.f - e.drawn > .95) || e.drawn < 0) poseElf();
   e.bar.visible = !real && !e.dead && far < 90;
   if (e.bar.visible) {
-    const top = e.rig.at(35).multiplyScalar(TALL).applyAxisAngle(cam.up, e.box.rotation.y).add(e.at), k = e.hp / e.kit.maxHP;
+    e.box.updateMatrixWorld(); const top = e.rig.at(35).applyMatrix4(e.box.matrixWorld), k = e.hp / e.kit.maxHP;
     e.bar.position.set(top.x, top.y + .42, top.z); e.bar.quaternion.copy(cam.quaternion); e.bar.scale.setScalar(Math.max(1, far / 14)); e.fill.scale.x = Math.max(.001, k); e.fill.position.x = -.35 * (1 - k);
   }
   // 活着时挡路，不能从他身上穿过去
-  if (!e.dead && C.mode === 'walk' && C.foot) {
-    const x = C.foot[0] - SPOT[0], y = C.foot[1] - SPOT[1], d = Math.hypot(x, y);
-    if (d < .5 && d > .001) { C.foot[0] = SPOT[0] + x / d * .5; C.foot[1] = SPOT[1] + y / d * .5; cam.position.x = C.foot[0]; cam.position.z = -C.foot[1]; }
+  if (!e.dead && !e.stun && C.mode === 'walk' && C.foot) {
+    const x = C.foot[0] - e.at.x, y = C.foot[1] + e.at.z, d = Math.hypot(x, y);
+    if (d < .5 && d > .001) { C.foot[0] = e.at.x + x / d * .5; C.foot[1] = -e.at.z + y / d * .5; cam.position.x = C.foot[0]; cam.position.z = -C.foot[1]; }
   }
 }
 function hitElf(o, d, far, look = false) {                                // 子弹和当前姿势的每个三角面求交，返回命中距离
   const e = elf; if (!e || e.dead) return 0;
-  const to = e.at.clone().setY(e.at.y + .8).sub(o), along = to.dot(d); if (along < 0 || to.lengthSq() - along * along > 1.7) return 0;
+  const to = (e.stun ? e.box.position.clone().setY(e.at.y + .5) : e.at.clone().setY(e.at.y + .8)).sub(o), along = to.dot(d); if (along < 0 || to.lengthSq() - along * along > 3.2) return 0;
   e.box.updateMatrixWorld(); e.inv.copy(e.box.matrixWorld).invert();
   const p = o.clone().applyMatrix4(e.inv), v = d.clone().transformDirection(e.inv), S = e.rig.skinned, I = e.rig.geometry.index.array; let best = far / TALL, face = -1;
   for (let i = 0; i < I.length; i += 3) {
@@ -355,9 +355,9 @@ async function buildArc() {
   const pool = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), plain(0xb9f06a, { map: new T.CanvasTexture(cd), transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); pool.visible = false; W.scene.add(pool);
   // 无人机：你的引雷无人机模型，转起来的桨照电影画成半透明圆盘
   const geos = dd.map(d => [part(d), patch(new T.MeshStandardMaterial({ color: new T.Color(...d.color), roughness: d.rough }), .22, .3)]), disc = new T.CircleGeometry(.096, 28).rotateX(-Math.PI / 2), blur = patch(new T.MeshBasicMaterial({ color: 0x2b3036, transparent: true, opacity: .36, side: T.DoubleSide, depthWrite: false }), .3, .1);
-  const drones = [[-11, 15, 4], [9, 20, -8], [21, 24, 18], [-20, 22, 30]].map((h, i) => {
+  const drones = [[-16, 56, 2], [14, 63, -12], [30, 68, 20], [-28, 60, 34]].map((h, i) => {
     const o = new T.Group(); for (const [g, m] of geos) o.add(new T.Mesh(g, m)); for (const [x, z] of [[.21, 0], [-.21, 0], [0, .21], [0, -.21]]) { const k = new T.Mesh(disc, blur); k.position.set(x, .038, z); o.add(k); }
-    o.scale.setScalar(3.6); o.rotation.y = i * 1.3; W.scene.add(o); return { o, home: new T.Vector3(...h), from: new T.Vector3(h[0] * 5, h[1] + 45, h[2] - 150), t: 0, seed: i * 2.1, tag: null, k: 0, was: new T.Vector3() };
+    o.scale.setScalar(3.6); o.rotation.y = i * 1.3; W.scene.add(o); return { o, home: new T.Vector3(...h), from: new T.Vector3(h[0] * 5, h[1] + 25, h[2] - 150), t: 0, seed: i * 2.1, tag: null, k: 0, was: new T.Vector3() };
   });
   arc = { kick, glow, volleys, loops, body, trunk, bolt, side, sparks, bits, beams, pool, drones, dim, hot, charge: 1, age: 9, fx: [], tags: [], m4: new T.Matrix4(), q: new T.Quaternion(), hidden: new T.Matrix4().makeScale(0, 0, 0) };
   W.invalidate(true);
@@ -382,8 +382,8 @@ function rope(v, a, b, mid) { const q = new Float32Array(60); for (let i = 0; i 
 function fly(v, dt) {
   v.t += dt; const was = v.p.clone(); v.v.y -= W2.grav * dt; v.p.addScaledVector(v.v, dt); const L = was.distanceTo(v.p), d = v.v.clone().normalize();
   const e = elf; if (!e.dead && !e.bound) {                                         // 索张开有 0.8 米宽，擦到就会绕上去
-    const x = e.at.x - was.x, z = e.at.z - was.z, k = Math.max(0, Math.min(L, (x * d.x + z * d.z) / (d.x * d.x + d.z * d.z || 1))), px = was.x + d.x * k, pz = was.z + d.z * k, y = was.y + d.y * k - e.at.y;
-    if (Math.hypot(px - e.at.x, pz - e.at.z) < .48 && y > 0 && y < 1.75 && !cast(was.clone().addScaledVector(d, -.6), d, .6 + k - .05).hit) { quiet(v); e.bound = { t: 0 }; tag({ elf: true }); play('wrap', 1); return; }
+    const low = down(e), c = low ? e.rig.at(62).applyMatrix4(e.box.matrixWorld) : e.at, x = c.x - was.x, z = c.z - was.z, k = Math.max(0, Math.min(L, (x * d.x + z * d.z) / (d.x * d.x + d.z * d.z || 1))), px = was.x + d.x * k, pz = was.z + d.z * k, y = was.y + d.y * k - e.at.y;
+    if (Math.hypot(px - c.x, pz - c.z) < (low ? .7 : .48) && y > 0 && y < (low ? .7 : 1.75) && !cast(was.clone().addScaledVector(d, -.6), d, .6 + k - .05).hit) { quiet(v); e.bound = { t: 0 }; tag({ elf: true }); play('wrap', 1); return; }
   }
   const h = cast(was.clone().addScaledVector(d, -.6), d, L + .6), y0 = floorAt(v.p.x, v.p.z);
   if (h.hit || v.p.y < y0 + .03) {
@@ -399,11 +399,11 @@ function fly(v, dt) {
 function quiet(v) { v.on = false; v.a.visible = v.b.visible = v.link.m.visible = false; }
 function tag(g) { g.t = 0; g.beep = 0; const p = g.elf ? elf.at : g.at; g.drone = arc.drones.filter(d => !d.tag).sort((a, b) => a.o.position.distanceTo(p) - b.o.position.distanceTo(p))[0]; if (g.drone) { g.drone.tag = g; g.drone.k = 0; g.drone.start = g.drone.o.position.clone(); } arc.tags.push(g); }
 // 被捆住：两臂夹紧贴身、握拳，左右挣；青光亮起时抬头看天
-function boundPose(p, b) {
-  const s = b.t, k = step(0, .22, s), B = p.body, jolt = Math.exp(-(((s - .1) / .07) ** 2));
-  for (const [a, g] of [[p.L, 1], [p.R, -1]]) { [1, 10, 70, -6, 26, 108, 9].forEach((v, i) => a[i] += (v - a[i]) * k); a[0] += 3 * k * Math.abs(Math.sin(6.2 * s + g)); a[1] += 5 * k * Math.sin(6.7 * s); a[2] += 7 * k * Math.sin(7.1 * s + g); }
-  B[3] -= 5 * jolt; B[4] += k * (2 + 6 * Math.sin(5.3 * s)) - 20 * jolt; B[5] += 7 * k * Math.sin(4.1 * s + .6); B[6] += 13 * k * Math.sin(6.7 * s); B[8] += 15 * k * Math.sin(3.4 * s);
-  const up = step(1.45, 1.8, s); B[7] += (-26 - B[7]) * up + 7 * k * (1 - up) * Math.sin(5.3 * s + 1); B[4] -= 14 * up;
+function boundPose(p, b, free = 1) {
+  const s = b.t, k = step(0, .22, s), kb = k * free, B = p.body, jolt = Math.exp(-(((s - .1) / .07) ** 2));
+  for (const [a, g] of [[p.L, 1], [p.R, -1]]) { [1, 10, 70, -6, 26, 108, 9].forEach((v, i) => a[i] += (v - a[i]) * kb); a[0] += 3 * k * Math.abs(Math.sin(6.2 * s + g)); a[1] += 5 * k * Math.sin(6.7 * s); a[2] += 7 * k * Math.sin(7.1 * s + g); }
+  B[3] -= 5 * jolt * free; B[4] += kb * (2 + 6 * Math.sin(5.3 * s)) - 20 * jolt * free; B[5] += 7 * kb * Math.sin(4.1 * s + .6); B[6] += 13 * kb * Math.sin(6.7 * s); B[8] += 15 * kb * Math.sin(3.4 * s);
+  const up = step(1.45, 1.8, s) * (free === 1 ? 1 : 0); B[7] += (-26 - B[7]) * up + 7 * kb * (1 - up) * Math.sin(5.3 * s + 1); B[4] -= 14 * up;
 }
 function wrapElf(b) {                                          // 每一圈都是当前姿势下「躯干 + 上臂」横截面的外轮廓，所以会跟着身体动
   const r = elf.rig, S = r.skinned, lo = r.at(63), hi = r.at(36), a = hi.clone().sub(lo).normalize(), u0 = new T.Vector3().crossVectors(a, new T.Vector3(0, 0, 1)).normalize(), v0 = new T.Vector3().crossVectors(a, u0), done = Math.min(1, b.t / .32), N = 40, pts = [];
@@ -422,23 +422,55 @@ function wrapElf(b) {                                          // 每一圈都�
     put3(c, P.clone().addScaledVector(n, .006 + w * .22), Q.sub(P), n); c.visible = true;
   });
 }
-// 触电眩晕，不扣血：全身绷直抽搐 → 单膝跪倒、垂着头打晃 → 照电影开头那段动作自己站起来
-const STUN = 4.2, RISE = 1.75;
+// 触电眩晕，不扣血。时间照电影 110.0–110.6 秒逐帧（60 帧）量的：
+// 0.07 秒前站着亮成白影 → 0.10 秒已仰着飞出 1.2 米 → 0.18 秒横在半空 2.2 米 → 0.27 秒翻成脸朝下 → 0.35 秒蜷着擦地 → 0.5 秒趴住，离原地约 3 米
+// 然后趴着抽搐 → 撑地起身蹲住 → 照电影开头那段动作站起来
+const FLIP = .17, STUN = 3.6, SIT = 1.0, RISE = 1.75, down = e => e.stun && e.stun.t > .12 && e.stun.t < STUN + SIT * .5;
+const AIR = { body: [0, .2, 0, -78, -70, 6, 4, -44, 8, 5, 0], L: [42, 112, 24, 0, 0, 24, 6], R: [58, 58, 36, 0, 0, 30, 4], l: [86, 74, -58, 9, -58], r: [70, 60, -52, 12, -52] };       // 仰着飞：手脚朝前甩
+const TUCK = { body: [0, .2, 0, 96, 122, -6, 6, 128, 14, 0, 0], L: [24, -40, 40, 0, 0, 40, 6], R: [30, -30, 52, 0, 0, 40, 6], l: [4, -92, 118, 8, 118], r: [26, -74, 104, 10, 104] };   // 蜷着、背朝上
+const FLAT = { body: [0, .1, 0, 87, 87, 3, -5, 74, 46, 0, 0], L: [52, -74, 14, 0, 0, 26, 4], R: [66, -96, 34, 0, 0, 34, 6], l: [-86, -90, 162, 12, 164], r: [-80, -92, 160, 16, 162] };  // 趴着
+const flipped = q => ({ body: q.body.map((v, i) => i === 3 || i === 4 || i === 7 ? v + 180 : i === 5 || i === 6 || i === 8 || i === 9 ? -v : v), L: q.L.map((v, i) => i === 1 ? v - 180 : v), R: q.R.map((v, i) => i === 1 ? v - 180 : v), l: q.l.map((v, i) => i < 2 ? v - 180 : i === 3 ? -v : v + 180), r: q.r.map((v, i) => i < 2 ? v - 180 : i === 3 ? -v : v + 180) });
+const AIR2 = flipped(AIR), blend = (a, b, k) => { const o = {}; for (const n of ['body', 'L', 'R', 'l', 'r']) o[n] = a[n].map((v, i) => v + (b[n][i] - v) * k); return o; }, turn = a => ((a + 180) % 360 + 360) % 360 - 180;
 function stunPose(p, e) {
-  const s = e.stun, t = s.t, live = e.dead ? Math.max(0, 1 - (performance.now() - e.dead) / 350) : 1, k = Math.max(s.low, step(.24, .72, t)), up = step(0, 1, (t - STUN) / RISE), q = e.kit.moviePose(IDLE * Math.max(0, t - STUN) / RISE);
-  s.k = t < STUN ? k : 0; const w = k * live * (1 - step(.8, 1, up)), hold = w * (1 - up), j = live * Math.max(0, 1 - t / .42);
-  for (const n in q) if (Array.isArray(p[n]) && Array.isArray(q[n])) p[n].forEach((v, i) => p[n][i] = v + (q[n][i] - v) * w);
-  const B = p.body, T1 = t * 1.9, tw = live * hold * Math.exp(-((((t % .83) - .1) / .05) ** 2));      // 每隔 0.8 秒余电抽一下
-  B[4] += hold * 4 * Math.sin(T1) + rnd(5) * tw; B[5] += hold * 9 * Math.sin(T1 * .5 + 1); B[7] += hold * 9 * Math.sin(T1 + .8) + rnd(9) * tw; B[8] += hold * 16 * Math.sin(T1 * .5); B[9] += hold * 13 * Math.sin(T1 * .5 + 1.9);
-  for (const a of [p.L, p.R]) { a[0] += (18 + rnd(12)) * j + rnd(6) * tw; a[2] += rnd(20) * j + rnd(10) * tw; a[5] += 40 * j; }
-  B[4] -= 12 * j; B[5] += rnd(6) * j; B[6] += rnd(8) * j; B[7] -= (16 + rnd(9)) * j; p.daze = live * (1 - up);
+  const s = e.stun, t = s.t, act = e.dead ? 0 : 1, live = e.dead && !s.keep ? Math.max(0, 1 - (performance.now() - e.dead) / 350) : 1, idle = p.body[10], g = step(0, 1, (t - STUN) / SIT), T2 = Math.max(0, t - STUN - SIT) / RISE;
+  let q, head = s.beta, k = 1;
+  if (t < FLIP) { q = AIR; k = step(.05, .13, t); head = idle + turn(s.beta - idle) * step(.05, .16, t); }               // 炸飞那一下身子先被甩正
+  else {
+    head = s.beta + 180;
+    q = t < .36 ? blend(AIR2, TUCK, step(FLIP, .34, t)) : blend(TUCK, FLAT, step(.36, .6, t));
+    const kick = Math.exp(-(((t - .6) / .12) ** 2)); q.r = q.r.slice(); q.r[1] -= 48 * kick; q.r[2] += 40 * kick; q.l = q.l.slice(); q.l[1] -= 16 * kick;      // 落地后小腿甩起来
+    if (g > 0) { const u = e.kit.moviePose(IDLE * Math.min(1, T2)); q = g < 1 ? blend(q, u, g) : u; head = idle + turn(head - idle) * (1 - step(.15, 1, (t - STUN) / (SIT + RISE * .75))); }
+  }
+  k *= live; for (const n of ['body', 'L', 'R', 'l', 'r']) p[n].forEach((v, i) => p[n][i] = v + ((n === 'body' && i === 10 ? head : q[n][i]) - v) * k);
+  const B = p.body, j = act * Math.max(0, 1 - t / .12), hold = act * (1 - g) * step(.7, 1, t), tw = hold * Math.exp(-((((t % .83) - .1) / .06) ** 2));               // 趴着时每隔 0.8 秒余电抽一下
+  for (const a of [p.L, p.R]) { a[0] += (18 + rnd(12)) * j + rnd(9) * tw; a[2] += rnd(20) * j + 16 * tw * Math.random(); a[5] += 40 * j + 30 * tw; }
+  for (const a of [p.l, p.r]) a[1] -= 16 * tw * Math.random(); B[4] += rnd(3) * tw - 8 * j; B[7] += rnd(6) * tw - 10 * j; B[8] += rnd(7) * tw;
+  const dizzy = act * step(.6, 1, g) * (1 - step(.75, 1, T2)); B[8] += dizzy * 15 * Math.sin(t * 3); B[9] += dizzy * 11 * Math.sin(t * 3 + 1.9);
+  p.out = act * step(.15, .3, t) * (1 - step(STUN - .5, STUN, t)); p.daze = act * step(0, .1, t) * (1 - step(.3, 1, T2)); if (t > .1 && g < 1) p.snap = .6;
 }
+// 整个人在场景里的位置：骨盆沿炸飞的方向走，翻滚时绕身体长轴转，最低点贴着该在的高度
+const flew = t => t < .06 ? 0 : 1 - Math.exp(-(t - .06) / .09);
+function placeStun(e) {
+  const s = e.stun, t = s.t, S = e.rig.skinned, up = W.camera.up, roll = t > FLIP && t < .36 ? -Math.PI * (1 - step(FLIP, .34, t)) : 0, h = t < .05 || t > .3 ? 0 : .34 * Math.sin(Math.PI * (t - .05) / .25);
+  const a = (s.beta + 180) * Math.PI / 180, Q = new T.Quaternion().setFromAxisAngle(new T.Vector3(Math.sin(a), 0, Math.cos(a)), roll), hip = e.rig.at(64), v = new T.Vector3(), yaw = new T.Quaternion().setFromAxisAngle(up, s.yaw);
+  let low = 0; if (roll) { low = 9; const q = new T.Matrix4().makeRotationFromQuaternion(Q).elements; for (let i = 0; i < S.length; i += 9) low = Math.min(low, q[1] * S[i] + q[5] * S[i + 1] + q[9] * S[i + 2]); }
+  hip.applyQuaternion(Q); v.set(s.hip[0] - hip.x, 0, s.hip[1] - hip.z).multiplyScalar(TALL * step(.02, .12, t) * (e.dead && !s.keep ? 0 : 1)).applyQuaternion(yaw);
+  e.shade.visible = !roll; e.box.quaternion.copy(yaw).multiply(Q); e.box.position.copy(e.at).addScaledVector(s.dir, s.far * flew(t)).add(v); e.box.position.y += h - low * TALL;
+}
+function knock(e, from) {                                      // 往背后炸飞；离原位太远就往回炸，免得越打越远
+  if (down(e)) { e.stun.t = .75; return; } if (e.stun) stood(e);
+  const yaw = e.yaw, home = new T.Vector3(SPOT[0], SPOT[2], -SPOT[1]), out = e.at.distanceTo(home); let w = yaw + Math.PI + rnd(.75); if (out > 2) w = Math.atan2(home.x - e.at.x, home.z - e.at.z) + rnd(.3);
+  const dir = new T.Vector3(Math.sin(w), 0, Math.cos(w)), wall = cast(e.at.clone().setY(e.at.y + .5), dir), far = Math.max(.3, Math.min(3 - Math.random() * .4, wall.hit ? wall.t - 1 : 9)), hip = e.rig.at(64);
+  e.stun = { t: 0, dir, far, yaw, beta: turn((w - yaw) * 180 / Math.PI + 180), hip: [hip.x, hip.z] }; e.drawn = -9;
+}
+function stood(e) { e.at.addScaledVector(e.stun.dir, e.stun.far * flew(e.stun.t)); e.at.y = Math.max(floorAt(e.at.x, e.at.z), SPOT[2] - .02); e.stun = null; settle(e); }      // 站稳了，他现在就在倒下的地方
+function settle(e) { e.box.position.copy(e.at); e.box.rotation.set(0, e.yaw, 0); e.drawn = -9; }
 function freeElf() { elf.bound = null; for (const c of arc.loops) c.m.visible = false; for (const c of arc.body) c.visible = false; elf.drawn = -9; }
 function strike(g) {
   const e = elf, P = g.elf ? e.rig.at(61).applyMatrix4(e.box.matrixWorld) : g.at.clone(), foot = P.clone().setY(g.elf ? e.at.y : floorAt(P.x, P.z)), dr = g.drone?.o.position.clone() || P.clone().add(new T.Vector3(1, 13, 1));
-  const hit = !e.dead && (g.elf || e.at.distanceTo(P) < 2.2);
+  const hit = !e.dead && (g.elf || (e.stun ? e.box.position : e.at).distanceTo(P) < 2.2);
   if (g.v) quiet(g.v); if (g.elf) freeElf();
-  if (hit) { if (e.bound) freeElf(); e.stun = { t: 0, low: e.stun?.k || 0 }; e.drawn = -9; }
+  if (hit) { if (e.bound) freeElf(); knock(e); e.drawn = -9; }
   play('thunder', 1, .96 + Math.random() * .08);
   const ray = Array.from({ length: 170 }, (_, i) => { const d = new T.Vector3(rnd(), rnd() * .8 + .28, rnd()).normalize(), z = Math.random() ** 3; return { d, r0: .15 + Math.random() * .5, v: 1.4 + Math.random() * 3.4 + z * 2, l: .07 + z * .85, w: .009 + Math.random() * .011, t0: i < 110 ? .085 + Math.random() * .03 : .19 + Math.random() * .03, life: .11 + Math.random() * .17 }; });
   const mote = Array.from({ length: 230 }, () => ({ p: new T.Vector3(rnd(), rnd() * .8 + .42, rnd()).normalize().multiplyScalar(.35 + Math.random() ** .75 * 3.6), r: .014 + Math.random() ** 3 * .032, d: .13 + Math.random() * .16, life: .7 + Math.random() ** 1.5 * 1.5, s: new T.Vector3(rnd(.35), .1 + rnd(.3), rnd(.35)), h: Math.random() * 6 }));
@@ -477,7 +509,7 @@ function tickArc(dt, now) {
     if (fl > flash) { flash = fl; where = f.P; } if (f.elf) white = Math.max(white, u < .1 ? .9 : u < .16 ? .45 : u < .26 ? .22 : 0);
     if (w) {
       live = true; if (n !== f.step) {                                              // 每 0.05 秒换一次形状
-        f.step = n; const top = V3(f.dr.x + rnd(6), 110, f.dr.z + rnd(6)), end = w > .9 ? f.P : f.foot, W1 = curve(top, f.dr, 4.5, 64, 8, .04), W2b = curve(f.dr, end, w > .9 ? .75 : 1.25, 65, 8, w > .9 ? .03 : .045); f.path = W1.slice(0, 64).concat(W2b); f.soft = f.path.map((_, i) => { const m = Math.min(9, i, f.path.length - 1 - i), a = V3(); for (let j = -m; j <= m; j++) a.add(f.path[i + j]); return a.multiplyScalar(1 / (2 * m + 1)); }); f.wob = Array.from({ length: 14 }, () => .72 + Math.random() * .5);
+        f.step = n; const top = V3(f.dr.x + rnd(6), f.dr.y + 90, f.dr.z + rnd(6)), mid = V3(f.P.x + rnd(1.3), Math.min(f.dr.y - 1, f.P.y + 12), f.P.z + rnd(1.3)), end = w > .9 ? f.P : f.foot, W1 = curve(top, f.dr, 4.5, 24, 8, .04).slice(0, 24).concat(curve(f.dr, mid, 2.4, 40, 8, .04)), W2b = curve(mid, end, w > .9 ? .75 : 1.25, 65, 8, w > .9 ? .03 : .045); f.path = W1.slice(0, 64).concat(W2b); f.soft = f.path.map((_, i) => { const m = Math.min(9, i, f.path.length - 1 - i), a = V3(); for (let j = -m; j <= m; j++) a.add(f.path[i + j]); return a.multiplyScalar(1 / (2 * m + 1)); }); f.wob = Array.from({ length: 14 }, () => .72 + Math.random() * .5);
         f.arcs = w < .9 ? A.side.map((_, i) => { const a0 = Math.random() * 6.3, r = .5 + Math.random() * 1.1, o = f.foot, b = V3(o.x + Math.cos(a0) * r, o.y + .03, o.z + Math.sin(a0) * r); if (i < (w > .3 ? 2 : 1)) return curve(f.path[112 + i * 7], b, .32, 32, 8, .02); if (i > (w > .3 ? 4 : 2)) return null; const h = .15 + Math.random() * .7, q = curve(V3(o.x + rnd(.2), o.y + .05, o.z + rnd(.2)), b, .4, 32, 8, .03); q.forEach((p, j) => p.y = Math.max(o.y + .02, p.y + Math.sin(Math.PI * j / 32) * h)); return q; }) : null;
       }
       const wide = .34 * w, thin = s => { const x = s * 12.99, i = Math.floor(x), v = f.wob[i] + (f.wob[i + 1] - f.wob[i]) * step(0, 1, x - i); return wide * v * (s < .5 ? .8 : 1.12 - .75 * step(.55, 1, s)); }, end = s => step(0, .05, 1 - s) * .85 + .15;
@@ -502,7 +534,7 @@ function tickArc(dt, now) {
   // 无人机：平时在半空悬停；有人被标记，最近的一架飞到头顶
   for (const d of A.drones) {
     d.t += dt; const o = d.o, home = d.home.clone().add(V3(Math.sin(t * .23 + d.seed) * 2.4, Math.sin(t * .8 + d.seed) * .35, Math.cos(t * .19 + d.seed) * 2.4)); d.was.copy(o.position);
-    if (d.tag) { d.k = Math.min(1, d.k + dt / 1.7); const p = d.tag.elf ? e.at : d.tag.at; o.position.lerpVectors(d.start, V3(p.x + .7, p.y + 12.5 + Math.sin(t * 2.1) * .12, p.z - 1.1), step(0, 1, d.k)); d.back = 0; d.start2 = o.position.clone(); }
+    if (d.tag) { d.k = Math.min(1, d.k + dt / 1.7); const p = d.tag.elf ? e.box.position : d.tag.at; o.position.lerpVectors(d.start, V3(p.x + .7, p.y + 46 + Math.sin(t * 2.1) * .12, p.z - 1.1), step(0, 1, d.k)); d.back = 0; d.start2 = o.position.clone(); }
     else if (d.start2) { d.back = Math.min(1, d.back + dt / 4); o.position.lerpVectors(d.start2, home, step(0, 1, d.back)); if (d.back === 1) d.start2 = null; }
     else o.position.lerpVectors(d.from, home, step(0, 1, Math.min(1, d.t / 4.5)));
     const vx = (o.position.x - d.was.x) / Math.max(dt, .001), vz = (o.position.z - d.was.z) / Math.max(dt, .001); o.rotation.x = ease(o.rotation.x, Math.max(-.4, Math.min(.4, vz * .03)), 4, dt); o.rotation.z = ease(o.rotation.z, Math.max(-.4, Math.min(.4, -vx * .03)), 4, dt);
