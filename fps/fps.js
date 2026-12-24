@@ -154,7 +154,7 @@ function worldFx(dt) {
   }
   for (const p of puffs) {
     if (p.t > 5) continue;
-    p.t += dt; const k = p.t / .45; p.m.scale.setScalar((.05 + .28 * Math.sqrt(k)) * (p.big || 1)); p.m.material.opacity = .75 * (1 - k); p.m.quaternion.copy(W.camera.quaternion);
+    p.t += dt; const k = Math.max(0, p.t / .45); p.m.scale.setScalar((.05 + .28 * Math.sqrt(k)) * (p.big || 1)); p.m.material.opacity = .75 * (1 - k); p.m.quaternion.copy(W.camera.quaternion);
     if (k >= 1) { p.m.visible = false; p.t = 9; p.big = 0; }
   }
 }
@@ -332,14 +332,27 @@ async function buildArc() {
     const m = new T.MeshStandardMaterial({ roughness: d.rough, metalness: 0, side: T.DoubleSide, map: hand ? vm.armTex : null }); if (!hand) m.color.setRGB(...d.color).multiplyScalar(.8);
     const o = new T.Mesh(g, patch(m, hand ? .60 : .055 + lum * .9, hand ? .5 : .22)); o.frustumCulled = false; kick.add(o);
   }
-  // 胶囊弹：白壳、中间一格灯、底下四个黑爪
-  const shell = patch(new T.MeshStandardMaterial({ color: 0xe3eae4, roughness: .45 }), .75, .2), dark = patch(new T.MeshStandardMaterial({ color: 0x17191a, roughness: .7 }), .12, .1), dim = patch(plain(0x2c48e0), .5, .1), hot = patch(plain(0x19b4ff), .9, .1);
-  const cg = [new T.CapsuleGeometry(.026, .07, 6, 18).scale(1, 1, .62), new T.CylinderGeometry(.0268, .0268, .022, 20).scale(1, 1, .64), new T.BoxGeometry(.03, .08, .008).translate(0, 0, -.015), new T.ConeGeometry(.0055, .022, 6).rotateX(-Math.PI / 2)];
-  const capsule = to => { const c = new T.Group(); c.add(new T.Mesh(cg[0], shell)); c.lamp = new T.Mesh(cg[1], dim); c.add(c.lamp, new T.Mesh(cg[2], dark)); for (const y of [-.03, -.011, .011, .03]) { const k = new T.Mesh(cg[3], dark); k.position.set(y > 0 ? .009 : -.009, y, -.024); c.add(k); } c.visible = false; to.add(c); return c; };
+  // 弹体（电影 1:34–1:47）：扁胶囊，长 12、宽 5、厚 2.7 厘米，从中间分成两半，绳子盘在里面。每半外面横着一格灯；里面是平的：中间一道铜槽，八个孔，五个伸出钻头
+  const std = (c, k, o = {}) => patch(new T.MeshStandardMaterial({ color: c, roughness: .5, ...o }), k, .2), shell = std(0xe3eae4, .75), face = std(0xcfd8d2, .6), dark = std(0x1b1e1f, .12), steel = std(0x4a5052, .15), hole = std(0x6e7775, .3), copper = std(0xb8694a, .7), dim = patch(plain(0x2c48e0), .5, .1), hot = patch(plain(0x19b4ff), .9, .1), red = patch(plain(0xd8404a), .9, .1);
+  const dome = new T.CapsuleGeometry(.026, .07, 8, 24).scale(1, 1, .52), band = new T.CylinderGeometry(.0264, .0264, .02, 28, 1, true).scale(1, 1, .54); for (const g of [dome, band]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.max(0, p.getZ(i))); } dome.computeVertexNormals();
+  const pill = (w, h, z) => { const q = new T.Shape(), a = h / 2 - w; q.absarc(0, a, w, 0, Math.PI); q.absarc(0, -a, w, Math.PI, Math.PI * 2); return new T.ShapeGeometry(q, 12).rotateY(Math.PI).translate(0, 0, z); };
+  const drill = new T.LatheGeometry([[0, .034], [.0016, .029], [.0011, .027], [.0027, .022], [.002, .02], [.0038, .014], [.003, .012], [.0046, .005], [.0046, 0]].map(p => new T.Vector2(...p)), 9);
+  const cg = [[dome, shell], [pill(.0255, .1215, -.0002), dark], [pill(.0238, .118, -.0006), face], [pill(.0052, .05, -.001), dark], [pill(.0036, .046, -.0014), copper]], disc3 = new T.CircleGeometry(.0042, 14).rotateY(Math.PI);
+  const capsule = to => {
+    const c = new T.Group(); for (const [g, m] of cg) c.add(new T.Mesh(g, m)); c.lamp = new T.Mesh(band, dim); c.add(c.lamp);
+    // 八个孔，对着内侧面看从上端起顺时针 A–H：上 A，右 B C D，下 E，左 F G H。B C E G H 是伸出来的钻头，A D F 是平孔（电影 1:46.998）
+    c.legs = []; [['A', 0, .0485], ['B', -.0152, .031], ['C', -.0168, 0], ['D', -.0152, -.031], ['E', 0, -.0485], ['F', .0152, -.031], ['G', .0168, 0], ['H', .0152, .031]].forEach(([n, x, y]) => {
+      const drills = 'BCEGH'.includes(n), h = new T.Mesh(disc3, drills ? dark : hole); h.position.set(x, y, -.001); c.add(h); if (!drills) return; const k = new T.Mesh(drill, steel); k.position.set(x, y, -.0008); k.rotation.x = -Math.PI / 2; c.add(k); c.legs.push(k);
+    });
+    c.open = v => { for (const k of c.legs) { k.visible = v > 0; k.scale.y = v || 1; } }; c.open(0); c.scale.setScalar(1.15); c.visible = false; to.add(c); return c;
+  };
+  // 钉进石头时周围裂开的缝，和崩出来的碎石
+  const ck = document.createElement('canvas'); ck.width = ck.height = 256; const kx = ck.getContext('2d'); kx.strokeStyle = '#14181799'; kx.lineCap = 'round'; for (let i = 0; i < 9; i++) { let a = i * .7 + Math.random() * .4, x = 128 + Math.cos(a) * 14, y = 128 + Math.sin(a) * 14; const L = 5 + Math.random() * 6 | 0; for (let j = 0; j < L; j++) { kx.lineWidth = 3.6 * (1 - j / L) + .6; kx.beginPath(); kx.moveTo(x, y); a += rnd(.42); x += Math.cos(a) * 11; y += Math.sin(a) * 11; kx.lineTo(x, y); kx.stroke(); } }
+  const crackM = patch(new T.MeshBasicMaterial({ map: new T.CanvasTexture(ck), transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), .1, .1), crackG = new T.PlaneGeometry(.55, .55), crack = () => { const m = new T.Mesh(crackG, crackM); m.visible = false; W.scene.add(m); return m; };
   const rope = patch(new T.MeshBasicMaterial({ color: 0x101314 }), .1, .1);
-  const volleys = [0, 1, 2].map(() => { const link = new Cord(20, .006, rope); W.scene.add(link.m); return { on: false, a: capsule(W.scene), b: capsule(W.scene), link, p: new T.Vector3(), v: new T.Vector3() }; });
+  const volleys = [0, 1, 2].map(() => { const link = new Cord(48, .0046, rope); W.scene.add(link.m); return { on: false, a: capsule(W.scene), b: capsule(W.scene), link, cracks: [crack(), crack()], p: new T.Vector3(), v: new T.Vector3() }; });
   // 捆在妖精身上的索和两颗胶囊（放在妖精的模型空间里）
-  const loops = Array.from({ length: 6 }, () => { const c = new Cord(41, .0038, rope); c.h = new Float32Array(40); elf.box.add(c.m); return c; }), body = [capsule(elf.box), capsule(elf.box)]; for (const c of body) c.scale.setScalar(1.35 / TALL);
+  const loops = Array.from({ length: 6 }, () => { const c = new Cord(41, .0038, rope); c.h = new Float32Array(40); elf.box.add(c.m); return c; }), body = [capsule(elf.box), capsule(elf.box)], trail = [0, 1].map(() => { const c = new Cord(12, .0028, rope); elf.box.add(c.m); return c; }); for (const c of body) { c.scale.setScalar(1.15 / TALL); c.open(0); }
   const J = elf.rig.geometry.attributes.skinIndex, Wt = elf.rig.geometry.attributes.skinWeight, trunk = [];
   for (let i = 0; i < J.count; i++) { let j = 0; for (let k = 1; k < 4; k++) if (Wt.getComponent(i, k) > Wt.getComponent(i, j)) j = k; if ([61, 62, 63, 36, 33, 60, 32, 59].includes(elf.rig.skin.joints[J.getComponent(i, j)])) trunk.push(i * 3); }
   // 雷
@@ -350,7 +363,8 @@ async function buildArc() {
   const mats = [plain(0x1d9fa0, { ...add, map: soft }), plain(0x59fff6, { ...add, map: soft }), plain(0x86fbf4, flat), plain(0xf6ffff, flat)];
   const bolt = mats.map(m => new Ribbon(130, m)), side = Array.from({ length: 6 }, () => [new Ribbon(33, mats[1]), new Ribbon(33, mats[3])]); bolt.forEach((r, i) => { r.m.renderOrder = 5 + i; W.scene.add(r.m); }); side.flat().forEach((r, i) => { r.m.renderOrder = 6 + i % 2 * 2; W.scene.add(r.m); });
   const many = (g, m, n) => { const o = new T.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; W.scene.add(o); return o; };
-  const sparks = many(new T.PlaneGeometry(1, 1), plain(0xffffff, { ...add, map: dot }), 520), bits = many(new T.TorusGeometry(.09, .006, 4, 7, 1.5), rope, 30), beams = many(new T.BoxGeometry(1, 1, 1), plain(0x7ef6f4), 26); sparks.setColorAt(0, new T.Color(1, 1, 1)); sparks.renderOrder = 9;
+  const sparks = many(new T.PlaneGeometry(1, 1), plain(0xffffff, { ...add, map: dot }), 520), bits = many(new T.TorusGeometry(.09, .006, 4, 7, 1.5), rope, 30), beams = many(new T.BoxGeometry(1, 1, 1), plain(0x7ef6f4), 26); sparks.setColorAt(0, new T.Color(1, 1, 1));
+  const fire = tex(32, 64, (x, y) => { const w = Math.sqrt(Math.max(0, 1 - y * y)) * .42, c = 1 - step(w * .5, w * .9 + .01, Math.abs(x)), h = gauss(x / (w * 2.1 + .01), .9) * step(0, .3, 1 - Math.abs(y)) * .75; return [1, .5 + c * .42, .22 + c * .5, Math.min(1, c + h * .8)]; }), embers = many(new T.PlaneGeometry(1, 1), plain(0xffffff, { ...flat, transparent: true, map: fire }), 90), chips = many(new T.DodecahedronGeometry(1, 0), std(0x77807c, .2), 60); embers.setColorAt(0, new T.Color(1, 1, 1)); embers.renderOrder = 9; sparks.renderOrder = 9;
   const cd = document.createElement('canvas'); cd.width = cd.height = 64; const g3 = cd.getContext('2d'), g4 = g3.createRadialGradient(32, 32, 0, 32, 32, 32); g4.addColorStop(0, '#fff'); g4.addColorStop(.75, '#bbb'); g4.addColorStop(1, '#0000'); g3.fillStyle = g4; g3.fillRect(0, 0, 64, 64);
   const pool = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), plain(0xb9f06a, { map: new T.CanvasTexture(cd), transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); pool.visible = false; W.scene.add(pool);
   // 无人机：你的引雷无人机模型，转起来的桨照电影画成半透明圆盘
@@ -359,7 +373,7 @@ async function buildArc() {
     const o = new T.Group(); for (const [g, m] of geos) o.add(new T.Mesh(g, m)); for (const [x, z] of [[.21, 0], [-.21, 0], [0, .21], [0, -.21]]) { const k = new T.Mesh(disc, blur); k.position.set(x, .038, z); o.add(k); }
     o.scale.setScalar(3.6); o.rotation.y = i * 1.3; W.scene.add(o); return { o, home: new T.Vector3(...h), from: new T.Vector3(h[0] * 5, h[1] + 25, h[2] - 150), t: 0, seed: i * 2.1, tag: null, k: 0, was: new T.Vector3() };
   });
-  arc = { kick, glow, volleys, loops, body, trunk, bolt, side, sparks, bits, beams, pool, drones, dim, hot, charge: 1, age: 9, fx: [], tags: [], m4: new T.Matrix4(), q: new T.Quaternion(), hidden: new T.Matrix4().makeScale(0, 0, 0) };
+  arc = { kick, glow, volleys, loops, body, trunk, bolt, side, sparks, embers, chips, trail, pops: [], red, bits, beams, pool, drones, dim, hot, charge: 1, age: 9, fx: [], tags: [], m4: new T.Matrix4(), q: new T.Quaternion(), hidden: new T.Matrix4().makeScale(0, 0, 0) };
   W.invalidate(true);
 }
 function swap(n = arm === want ? 3 - arm : want) {              // 换枪：先放下，再举起另一把
@@ -374,29 +388,53 @@ function launch() {
   arc.charge = 0; arc.age = 0; vm.rec = 2.4; play('tube', .95, .97 + Math.random() * .06); showAmmo();
   const dir = new T.Vector3(0, 0, -1).transformDirection(cam.matrixWorld), body = hitElf(cam.position, dir, 170, true), far = body || Math.min(90, cast(cam.position, dir).t), aim = cam.position.clone().addScaledVector(dir, far);
   v.p.copy(vm.root.position).add(new T.Vector3(0, .105, -.46)).applyMatrix4(cam.matrixWorld); v.v.subVectors(aim, v.p); const T0 = v.v.length() / W2.speed; v.v.normalize().multiplyScalar(W2.speed); v.v.y += W2.grav * T0 / 2;   // 抬一点，抵掉下坠
-  Object.assign(v, { on: true, mode: 'fly', t: 0, tag: null }); v.a.visible = v.b.visible = v.link.m.visible = true; v.a.lamp.material = v.b.lamp.material = arc.dim;
-  for (let i = 0; i < 3; i++) { const p = take(puffs); p.t = 0; p.big = .34 + Math.random() * .22; p.m.position.copy(v.p).addScaledVector(dir, .12 + i * .1).add(new T.Vector3(rnd(.05), rnd(.05), rnd(.05))); p.m.visible = true; }
+  Object.assign(v, { on: true, mode: 'fly', t: 0, tb: 0, gone: 0, tag: null, q: new T.Quaternion().setFromEuler(new T.Euler(rnd(.2), Math.PI / 2 + rnd(.2), Math.PI / 2)), w: new T.Vector3(rnd(), 1, rnd(.6)).normalize() }); for (const c of v.cracks) c.visible = false; v.a.open(0); v.b.open(0); v.a.visible = v.b.visible = true; v.link.m.visible = false; v.a.lamp.material = v.b.lamp.material = arc.red;
+  for (let i = 0; i < 6; i++) { const p = take(puffs); p.t = -i * .012; p.big = .5 + i * .16 + Math.random() * .25; p.m.position.copy(v.p).addScaledVector(dir, .1 + i * .17).add(new T.Vector3(rnd(.05), rnd(.05), rnd(.05))); p.m.visible = true; }
 }
 const put3 = (o, p, y, z) => { const Y = y.clone().normalize(), Z = z.clone().addScaledVector(Y, -z.dot(Y)).normalize(), X = new T.Vector3().crossVectors(Y, Z); o.position.copy(p); o.quaternion.setFromRotationMatrix(arc.m4.makeBasis(X, Y, Z)); };
-function rope(v, a, b, mid) { const q = new Float32Array(60); for (let i = 0; i < 20; i++) { const t = i / 19, s = 1 - t; q[i * 3] = a.x * s * s + mid.x * 2 * t * s + b.x * t * t; q[i * 3 + 1] = a.y * s * s + mid.y * 2 * t * s + b.y * t * t; q[i * 3 + 2] = a.z * s * s + mid.z * 2 * t * s + b.z * t * t; } v.link.set(q); }
+function rope(v, a, b, mid, S = null) { const q = new Float32Array(144); for (let i = 0; i < 48; i++) { const t = i / 47, s = 1 - t, w = S ? Math.sin(t * Math.PI * 2) : 0, z = S ? Math.sin(t * Math.PI * 4) : 0; for (let k = 0; k < 3; k++) { const n = 'xyz'[k]; q[i * 3 + k] = a[n] * s * s + mid[n] * 2 * t * s + b[n] * t * t + (S ? S[0][n] * w + S[1][n] * z : 0); } } v.link.set(q); }
+// 电影 1:34–1:36：出膛是一整颗，翻着跟头飞；离目标约 5 米时炸开（橙色火星），两半往两侧甩，绳子从中间放出来，成一个 S 形大圈；圈扫到人就缠上去。绳子总长按 18 米算，用多少放多少
+const BURST = 5, SPREAD = 1.15;
+function burst(v) {
+  v.mode = 'open'; v.tb = 0; v.a.open(1); v.b.open(1); v.v.multiplyScalar(.64); v.link.m.visible = true; v.tilt = .35 + rnd(.25); v.sg = Math.random() < .5 ? 1 : -1; v.a.lamp.material = v.b.lamp.material = arc.dim; play('empty', .8, 1.5); play('wrap', .5, 1.5);
+  arc.pops.push({ t: 0, p: v.p.clone(), v: v.v.clone().multiplyScalar(.35), e: Array.from({ length: 22 }, () => ({ d: new T.Vector3(rnd(), rnd(.9), rnd()).normalize(), r: .12 + Math.random() * .35, s: 2.5 + Math.random() * 6, l: .06 + Math.random() ** 2 * .3, k: .14 + Math.random() * .16 })) });
+}
+// 碰撞盒和看得见的模型差一点，钉上去那一刻对真模型求一次交，弹体才不会陷进去或悬空
+let seen; function surface(p, n) {
+  seen ||= new T.Raycaster();
+  seen.set(p.clone().addScaledVector(n, .8), n.clone().negate()); seen.far = 1.5; const L = []; W.scene.traverseVisible(o => { if (o.isMesh && o.name && !o.isSkinnedMesh) L.push(o); });
+  const h = seen.intersectObjects(L, false).find(h => h.face); if (!h) return null; const m = h.face.normal.clone(); if (h.instanceId !== undefined) { const M = new T.Matrix4(); h.object.getMatrixAt(h.instanceId, M); m.transformDirection(M); } m.transformDirection(h.object.matrixWorld); if (m.dot(n) < 0) m.negate(); return { p: h.point, n: m.dot(n) > .5 ? m : n };
+}
 function fly(v, dt) {
-  v.t += dt; const was = v.p.clone(); v.v.y -= W2.grav * dt; v.p.addScaledVector(v.v, dt); const L = was.distanceTo(v.p), d = v.v.clone().normalize();
-  const e = elf; if (!e.dead && !e.bound) {                                         // 索张开有 0.8 米宽，擦到就会绕上去
-    const low = down(e), c = low ? e.rig.at(62).applyMatrix4(e.box.matrixWorld) : e.at, x = c.x - was.x, z = c.z - was.z, k = Math.max(0, Math.min(L, (x * d.x + z * d.z) / (d.x * d.x + d.z * d.z || 1))), px = was.x + d.x * k, pz = was.z + d.z * k, y = was.y + d.y * k - e.at.y;
-    if (Math.hypot(px - c.x, pz - c.z) < (low ? .7 : .48) && y > 0 && y < (low ? .7 : 1.75) && !cast(was.clone().addScaledVector(d, -.6), d, .6 + k - .05).hit) { quiet(v); e.bound = { t: 0 }; tag({ elf: true }); play('wrap', 1); return; }
+  v.t += dt; const was = v.p.clone(); v.v.y -= W2.grav * dt; v.p.addScaledVector(v.v, dt); const L = was.distanceTo(v.p), d = v.v.clone().normalize(), e = elf, open = v.mode === 'open'; v.gone += L;
+  const low = down(e), c = low ? e.rig.at(62).applyMatrix4(e.box.matrixWorld) : e.at, x = c.x - was.x, z = c.z - was.z, k = (x * d.x + z * d.z) / (d.x * d.x + d.z * d.z || 1), miss = Math.hypot(was.x + d.x * k - c.x, was.z + d.z * k - c.z), y = was.y + d.y * k - e.at.y, near = !e.dead && !e.bound && k > -.3 && y > -.1 && y < (low ? .8 : 1.95) && miss < (low ? .9 : 1.05);
+  if (open && near && k <= L && y > 0 && !cast(was.clone().addScaledVector(d, -.6), d, .6 + Math.max(0, k) - .05).hit) {                       // 张开的绳子扫到人
+    e.bound = { t: 0, from: [v.a.position.clone(), v.b.position.clone()] }; quiet(v); tag({ elf: true }); play('wrap', 1); return;
   }
   const h = cast(was.clone().addScaledVector(d, -.6), d, L + .6), y0 = floorAt(v.p.x, v.p.z);
   if (h.hit || v.p.y < y0 + .03) {
-    const ground = !h.hit || v.p.y < y0 + .12, n = ground ? new T.Vector3(0, 1, 0) : d.clone().negate().setY(0).normalize(); if (h.hit && !ground) v.p.copy(was).addScaledVector(d, h.t - .6); else v.p.y = floorAt(v.p.x, v.p.z);
-    const s = new T.Vector3().crossVectors(n, Math.abs(n.y) > .5 ? d : new T.Vector3(0, 1, 0)).normalize(), a = v.p.clone().addScaledVector(s, .26).addScaledVector(n, .024), b = v.p.clone().addScaledVector(s, -.24).addScaledVector(n, .024); if (!ground) { a.y += .12; b.y -= .08; }
-    put3(v.a, a, s.clone().add(new T.Vector3(0, ground ? 0 : .5, .2)), n); put3(v.b, b, s.clone().add(new T.Vector3(.3, ground ? 0 : -.4, 0)), n); rope(v, a, b, a.clone().add(b).multiplyScalar(.5).add(new T.Vector3(0, ground ? 0 : -.2, 0)).addScaledVector(d.clone().setY(0), ground ? .3 : 0));
-    v.mode = 'stick'; tag({ at: v.p.clone(), v }); play('magin', .7, .8); return;
+    const ground = !h.hit || v.p.y < y0 + .12, n = ground ? new T.Vector3(0, 1, 0) : d.clone().negate().setY(0).normalize(); if (h.hit && !ground) { v.p.copy(was).addScaledVector(d, h.t - .6); if (Math.abs(n.x) > Math.abs(n.z)) n.set(Math.sign(n.x), 0, 0); else n.set(0, 0, Math.sign(n.z)); } else v.p.y = floorAt(v.p.x, v.p.z);
+    const s = new T.Vector3().crossVectors(n, Math.abs(n.y) > .5 ? d : new T.Vector3(0, 1, 0)).normalize(), at = [];
+    for (const g of [1, -1]) for (const w of [.62, .4, .16]) {                      // 两半各自找得到石面的地方钉下去
+      const p = v.p.clone().addScaledVector(s, g * w); if (!ground) p.y += g * .16 * v.sg || .1; if (ground) { p.y = floorAt(p.x, p.z); if (Math.abs(p.y - v.p.y) > .06 && w > .2) continue; } else { const o = p.clone().addScaledVector(n, .5), t = cast(o, n.clone().negate(), .75); if (!t.hit && w > .2) continue; if (t.hit) p.copy(o).addScaledVector(n, -t.t); } const real = surface(p, n); if (!real && w > .2) continue; if (real) p.copy(real.p); p.n = real ? real.n : n; at.push(p); break;
+    }
+    [v.a, v.b].forEach((o, i) => { const p = at[i], n = p.n; put3(o, p.clone().addScaledVector(n, .004), s.clone().multiplyScalar(i ? -1 : 1).add(new T.Vector3(rnd(.5), ground ? 0 : .55, rnd(.5))), n); o.open(1); const q = v.cracks[i]; q.visible = !ground; q.position.copy(p).addScaledVector(n, .003); q.lookAt(p.clone().add(n)); q.rotateZ(Math.random() * 6); });
+    rope(v, v.a.position.clone().addScaledVector(at[0].n, .012), v.b.position.clone().addScaledVector(at[1].n, .012), at[0].clone().add(at[1]).multiplyScalar(.5).addScaledVector(n, ground ? .02 : .17).add(new T.Vector3(0, ground ? 0 : -.05, 0)).addScaledVector(d.clone().setY(0), ground ? .35 : 0)); v.link.m.visible = true;
+    arc.pops.push({ t: 0, p: v.p.clone(), v: n.clone(), e: [], c: at.flatMap(p => Array.from({ length: 9 }, () => ({ p: p.clone().addScaledVector(n, .02), v: n.clone().multiplyScalar(1 + Math.random() * 2.2).add(new T.Vector3(rnd(1.5), rnd(1.5) + .8, rnd(1.5))), s: .004 + Math.random() ** 2 * .013, a: rnd(9) }))) });
+    v.mode = 'stick'; v.a.lamp.material = v.b.lamp.material = arc.hot; tag({ at: v.p.clone(), v }); play('magin', .9, .7); return;
   }
-  if (v.t > 2.6) return quiet(v);
-  const open = Math.min(1, v.t / .14), r = .04 + .38 * open, w = v.t * 15, s = new T.Vector3().crossVectors(d, new T.Vector3(0, 1, 0)).normalize(), u = new T.Vector3().crossVectors(s, d), o = s.multiplyScalar(Math.cos(w)).addScaledVector(u, Math.sin(w) * .45);
-  const a = v.p.clone().addScaledVector(o, r), b = v.p.clone().addScaledVector(o, -r); put3(v.a, a, d.clone().addScaledVector(o, .5), u); put3(v.b, b, d.clone().addScaledVector(o, -.5), u.clone().negate()); rope(v, a, b, v.p.clone().addScaledVector(d, -.75 * open));
+  if (v.t > 3.2) return quiet(v);
+  if (!open) {
+    if (v.t > .12) v.a.lamp.material = v.b.lamp.material = arc.dim;                                              // 刚出膛那一下灯是红的，随后变蓝
+    v.q.premultiply(new T.Quaternion().setFromAxisAngle(v.w, dt * 24)); const Y = new T.Vector3(0, 1, 0).applyQuaternion(v.q), Z = new T.Vector3(0, 0, 1).applyQuaternion(v.q); put3(v.a, v.p, Y, Z); put3(v.b, v.p, Y, Z.negate());
+    const wall = cast(v.p, d, BURST + .5), drop = v.v.y < 0 ? (v.p.y - y0) / -d.y : 99, gap = Math.min(near ? k : 99, wall.hit ? wall.t : 99, drop); if (v.gone > 1.2 && (gap < BURST || v.gone > 45)) burst(v); return;
+  }
+  v.tb += dt; const o = 1 - Math.exp(-v.tb / .05), s = new T.Vector3().crossVectors(d, new T.Vector3(0, 1, 0)).normalize(), u = new T.Vector3().crossVectors(s, d), an = v.sg * (v.tilt + v.tb * 2.2), ax = s.clone().multiplyScalar(Math.cos(an)).addScaledVector(u, Math.sin(an) * .7), side = u.clone().multiplyScalar(Math.cos(an)).addScaledVector(s, -Math.sin(an) * .7), R = SPREAD * o, spin = v.tb * 26;
+  const a = v.p.clone().addScaledVector(ax, R), b = v.p.clone().addScaledVector(ax, -R), Y = d.clone().multiplyScalar(Math.cos(spin)).addScaledVector(ax, Math.sin(spin)); a.y = Math.max(a.y, y0 + .06); b.y = Math.max(b.y, y0 + .06);
+  put3(v.a, a, Y, ax.clone().addScaledVector(side, .5)); put3(v.b, b, Y.clone().negate(), ax.clone().negate().addScaledVector(side, .5));
+  rope(v, a, b, v.p.clone().addScaledVector(d, -.9 * o), [side.clone().multiplyScalar(.95 * o).addScaledVector(ax, -.75 * o), side.clone().multiplyScalar(.14 * o)]);
 }
-function quiet(v) { v.on = false; v.a.visible = v.b.visible = v.link.m.visible = false; }
+function quiet(v) { v.on = false; v.a.visible = v.b.visible = v.link.m.visible = false; for (const c of v.cracks) c.visible = false; }
 function tag(g) { g.t = 0; g.beep = 0; const p = g.elf ? elf.at : g.at; g.drone = arc.drones.filter(d => !d.tag).sort((a, b) => a.o.position.distanceTo(p) - b.o.position.distanceTo(p))[0]; if (g.drone) { g.drone.tag = g; g.drone.k = 0; g.drone.start = g.drone.o.position.clone(); } arc.tags.push(g); }
 // 被捆住：两臂夹紧贴身、握拳，左右挣；青光亮起时抬头看天
 function boundPose(p, b, free = 1) {
@@ -405,21 +443,23 @@ function boundPose(p, b, free = 1) {
   B[3] -= 5 * jolt * free; B[4] += kb * (2 + 6 * Math.sin(5.3 * s)) - 20 * jolt * free; B[5] += 7 * kb * Math.sin(4.1 * s + .6); B[6] += 13 * kb * Math.sin(6.7 * s); B[8] += 15 * kb * Math.sin(3.4 * s);
   const up = step(1.45, 1.8, s) * (free === 1 ? 1 : 0); B[7] += (-26 - B[7]) * up + 7 * kb * (1 - up) * Math.sin(5.3 * s + 1); B[4] -= 14 * up;
 }
+const WRAP = .42;                     // 两半从中间往上下两头各绕三圈，方向相反
 function wrapElf(b) {                                          // 每一圈都是当前姿势下「躯干 + 上臂」横截面的外轮廓，所以会跟着身体动
-  const r = elf.rig, S = r.skinned, lo = r.at(63), hi = r.at(36), a = hi.clone().sub(lo).normalize(), u0 = new T.Vector3().crossVectors(a, new T.Vector3(0, 0, 1)).normalize(), v0 = new T.Vector3().crossVectors(a, u0), done = Math.min(1, b.t / .32), N = 40, pts = [];
+  const r = elf.rig, S = r.skinned, lo = r.at(63), hi = r.at(36), a = hi.clone().sub(lo).normalize(), u0 = new T.Vector3().crossVectors(a, new T.Vector3(0, 0, 1)).normalize(), v0 = new T.Vector3().crossVectors(a, u0), done = 1 - (1 - Math.min(1, b.t / WRAP)) ** 1.6, N = 40, pts = [], turn3 = done * 3;
   arc.loops.forEach((c, k) => {
-    const q = Math.max(0, Math.min(1, done * 6.5 - k)); c.m.visible = q > 0; if (!q) return;
+    const up3 = k > 2, q = Math.max(0, Math.min(1, turn3 - ({ 3: 0, 5: 1, 4: 2, 2: 0, 0: 1, 1: 2 })[k])); c.m.visible = q > 0;
     const n = a.clone().addScaledVector(u0, [.12, -.16, .08, .2, -.1, .05][k]).addScaledVector(v0, [-.1, .06, .16, -.08, .12, -.14][k]).normalize(), U = u0.clone().addScaledVector(n, -u0.dot(n)).normalize(), V = new T.Vector3().crossVectors(n, U), o = lo.clone().lerp(hi, .14 + .15 * k), h = new Float32Array(N).fill(.02), near = [];
     for (const i of arc.trunk) { const x = S[i] - o.x, y = S[i + 1] - o.y, z = S[i + 2] - o.z; if (Math.abs(x * n.x + y * n.y + z * n.z) < .016) near.push(x * U.x + y * U.y + z * U.z, x * V.x + y * V.y + z * V.z); }
     for (let i = 0; i < N; i++) { const c0 = Math.cos(i * Math.PI / 20), s0 = Math.sin(i * Math.PI / 20); for (let j = 0; j < near.length; j += 2) { const d = near[j] * c0 + near[j + 1] * s0; if (d > h[i]) h[i] = d; } }
     for (let i = 0; i < N; i++) c.h[i] = b.t < .05 ? h[i] : c.h[i] + (h[i] - c.h[i]) * .6;
     const loose = 1 + .5 * (1 - q), out = new Float32Array(41 * 3);
     for (let i = 0; i <= N; i++) { const j = i % N, c0 = Math.cos(j * Math.PI / 20), s0 = Math.sin(j * Math.PI / 20), d = (c.h[(j + 1) % N] - c.h[(j + N - 1) % N]) / (Math.PI / 10), R = (c.h[j] + .003) * loose, X = c0 * R - s0 * d * .9, Y = s0 * R + c0 * d * .9; out[i * 3] = o.x + U.x * X + V.x * Y; out[i * 3 + 1] = o.y + U.y * X + V.y * Y; out[i * 3 + 2] = o.z + U.z * X + V.z * Y; }
-    c.set(out); c.g.setDrawRange(0, Math.ceil(q * N) * 24); pts[k] = [out, o];
+    c.set(out); const on = Math.ceil(q * N) * 24; c.g.setDrawRange(up3 ? 0 : N * 24 - on, on); pts[k] = [out, o];
   });
-  arc.body.forEach((c, i) => {                                                      // 两颗胶囊绕着飞两圈，最后扣在胸前和肚子上
-    const k = Math.min(i ? 1 : 4, pts.length - 1), [out, o] = pts[k] || pts[0], w = 1 - done, j = (((i ? 27 : 33) + Math.round(w * 80 * (i ? -1 : 1))) % N + N) % N, P = new T.Vector3().fromArray(out, j * 3), Q = new T.Vector3().fromArray(out, (j + 1) * 3), n = P.clone().sub(o); n.addScaledVector(a, -n.dot(a)).normalize();
-    put3(c, P.clone().addScaledVector(n, .006 + w * .22), Q.sub(P), n); c.visible = true;
+  arc.body.forEach((c, i) => {                                                      // 没绕完时，绳子从身上切着甩出去，半边壳在绳头，越绕越短；绕完扣在胸前和肚子上
+    const w = 1 - done, k = (i ? [2, 0, 1] : [3, 5, 4])[Math.min(2, Math.floor(turn3))], [out, o] = pts[k], g = i ? -1 : 1, j = (((i ? 27 : 33) + Math.round(g * (turn3 - 3) * N)) % N + N) % N, P = new T.Vector3().fromArray(out, j * 3), Q = new T.Vector3().fromArray(out, ((j + g + N) % N) * 3).sub(P).normalize(), n = P.clone().sub(o); n.addScaledVector(a, -n.dot(a)).normalize();
+    const far = SPREAD / TALL * w ** .8, end = P.clone().addScaledVector(Q, far).addScaledVector(n, .006 + far * .25), t = arc.trail[i]; c.open(1); put3(c, end, done < 1 ? Q : new T.Vector3().fromArray(out, ((j + 1) % N) * 3).sub(P), n); c.visible = true; t.m.visible = far > .02;
+    if (far > .02) { const q = new Float32Array(36), m = P.clone().lerp(end, .5).addScaledVector(n, far * .22); for (let z = 0; z < 12; z++) { const f = z / 11, h = 1 - f; q[z * 3] = P.x * h * h + m.x * 2 * f * h + end.x * f * f; q[z * 3 + 1] = P.y * h * h + m.y * 2 * f * h + end.y * f * f; q[z * 3 + 2] = P.z * h * h + m.z * 2 * f * h + end.z * f * f; } t.set(q); }
   });
 }
 // 触电眩晕，不扣血。时间照电影 110.0–110.6 秒逐帧（60 帧）量的：
@@ -465,7 +505,7 @@ function knock(e, from) {                                      // 往背后炸�
 }
 function stood(e) { e.at.addScaledVector(e.stun.dir, e.stun.far * flew(e.stun.t)); e.at.y = Math.max(floorAt(e.at.x, e.at.z), SPOT[2] - .02); e.stun = null; settle(e); }      // 站稳了，他现在就在倒下的地方
 function settle(e) { e.box.position.copy(e.at); e.box.rotation.set(0, e.yaw, 0); e.drawn = -9; }
-function freeElf() { elf.bound = null; for (const c of arc.loops) c.m.visible = false; for (const c of arc.body) c.visible = false; elf.drawn = -9; }
+function freeElf() { elf.bound = null; for (const c of arc.trail) c.m.visible = false; for (const c of arc.loops) c.m.visible = false; for (const c of arc.body) c.visible = false; elf.drawn = -9; }
 function strike(g) {
   const e = elf, P = g.elf ? e.rig.at(61).applyMatrix4(e.box.matrixWorld) : g.at.clone(), foot = P.clone().setY(g.elf ? e.at.y : floorAt(P.x, P.z)), dr = g.drone?.o.position.clone() || P.clone().add(new T.Vector3(1, 13, 1));
   const hit = !e.dead && (g.elf || (e.stun ? e.box.position : e.at).distanceTo(P) < 2.2);
@@ -490,11 +530,11 @@ function tickArc(dt, now) {
   const e = elf, A = arc; if (!A || !e) return; const cam = W.camera, t = now / 1000, hide = A.hidden, M = A.m4, V3 = (x, y, z) => new T.Vector3(x, y, z), Q0 = A.q.identity(), UP = V3(0, 1, 0);
   A.age += dt; const was = A.charge; A.charge = Math.min(1, A.charge + dt / W2.charge); if (was < 1 && A.charge === 1) { play('beep', .35, .8); showAmmo(); }
   A.glow.scale.z = Math.max(.001, step(.12, 1, A.charge)); A.glow.visible = A.charge > .13;
-  for (const v of A.volleys) if (v.on && v.mode === 'fly') fly(v, dt);
+  for (const v of A.volleys) if (v.on && v.mode !== 'stick') fly(v, dt);
   // 定位：灯闪三下 → 常亮，冒出一根根青色竖光 → 落雷
   let nb = 0;
   for (const g of [...A.tags]) {
-    g.t += dt; const cs = g.elf ? A.body : [g.v.a, g.v.b], on = g.t > BEACON || g.t % .34 < .15 && g.t > .33; lamp(cs, on ? A.hot : A.dim);
+    g.t += dt; const cs = g.elf ? A.body : [g.v.a, g.v.b], on = g.t > BEACON || g.t < .16 || g.t % .34 < .15 && g.t > .33; lamp(cs, on ? A.hot : A.dim);
     if (g.t > (g.beep + 1) * .34 && g.beep < 5) { g.beep++; play('beep', .5, 1 + g.beep * .06); }
     if (g.elf && !e.bound) { drop(g); continue; }
     if (g.t > BEACON) for (let i = 0; i < 13 && nb < 26; i++) { const w = i * 1.7 + g.t * (2.6 + i % 3 * .5), f = w % 1, id = Math.floor(w) * 31 + i * 7, c = cs[i % 2].getWorldPosition(V3()), R = .05 + (id * .618 % 1) * .3, an = id * 2.4, l = (.12 + (id * .37 % 1) * .55) * Math.sin(Math.PI * f); A.beams.setMatrixAt(nb++, M.compose(V3(c.x + Math.cos(an) * R, c.y - .1 + f * 1.1, c.z + Math.sin(an) * R), Q0, V3(.011, Math.max(.001, l), .011))); }
@@ -522,6 +562,11 @@ function tickArc(dt, now) {
     for (const m of f.mote) { const k = (u - m.d) / m.life; if (k <= 0 || k >= 1) continue; const p = f.P.clone().addScaledVector(m.p, .3 + .7 * (1 - (1 - Math.min(1, k * 2.6)) ** 3)).addScaledVector(m.s, k); p.x += Math.sin(u * 2 + m.h) * .05; if (p.y < f.foot.y + .02) p.y = f.foot.y + .02; spark(p, null, 0, m.r * (1 - k ** 4 * .6), (1 - k ** 3) * (.8 + .2 * Math.sin(u * 34 + m.h * 9))); }
     for (const b of f.bit) { if (nc >= 30 || u > 1.7) continue; b.v.y -= 5.5 * dt; b.v.multiplyScalar(1 - 1.2 * dt); b.p.addScaledVector(b.v, dt); if (b.p.y < f.foot.y + .01) { b.p.y = f.foot.y + .01; b.v.set(0, 0, 0); b.w = 0; } A.bits.setMatrixAt(nc++, M.compose(b.p, new T.Quaternion().setFromAxisAngle(b.a, b.w * u + b.s * 5), V3(b.s, b.s, b.s).multiplyScalar(u > 1.4 ? Math.max(.001, (1.7 - u) / .3) : 1))); }
   }
+  let ne = 0, np = 0; for (const o of A.pops) {
+    o.t += dt; for (const m of o.e) { const k = o.t / m.k; if (k >= 1 || ne >= 90) continue; const p = o.p.clone().addScaledVector(o.v, o.t).addScaledVector(m.d, m.r + m.s * o.t), l = m.l * (1 - k * .5); Z.subVectors(cam.position, p); const w = Math.max(l * .16, Z.length() * .004) * 1.6; X.crossVectors(m.d, Z).normalize(); Z.crossVectors(X, m.d); A.embers.setMatrixAt(ne, M.makeBasis(X.multiplyScalar(w), m.d.clone().multiplyScalar(l), Z.normalize()).setPosition(p)); A.embers.setColorAt(ne++, col.setScalar(Math.min(1, (1 - k) * 2.2))); }
+    for (const m of o.c || []) { if (o.t > 1 || np >= 60) continue; m.v.y -= 9.8 * dt; m.p.addScaledVector(m.v, dt); const y = floorAt(m.p.x, m.p.z) + .008; if (m.p.y < y) { m.p.y = y; m.v.set(0, 0, 0); } A.chips.setMatrixAt(np++, M.compose(m.p, new T.Quaternion().setFromAxisAngle(UP, m.a), one.setScalar(m.s))); }
+  }
+  A.pops = A.pops.filter(o => o.t < 1.1); A.embers.count = ne; A.chips.count = np; A.embers.instanceMatrix.needsUpdate = A.chips.instanceMatrix.needsUpdate = true; if (A.embers.instanceColor) A.embers.instanceColor.needsUpdate = true;
   // 眩晕时身上窜的余电：从身体表面一点跳到另一点
   const st = !e.dead && e.stun; if (st && st.t > .4 && st.t < STUN - .3 && st.t % .83 < .26) {
     if (Math.floor(st.t / .05) !== st.n) { st.n = Math.floor(st.t / .05); const S = e.rig.skinned, mid = e.rig.at(62), pt = () => { const i = A.trunk[Math.random() * A.trunk.length | 0], p = V3(S[i], S[i + 1], S[i + 2]), o = p.clone().sub(mid); return p.addScaledVector(o.normalize(), .05).applyMatrix4(e.box.matrixWorld); }; st.q = [0, 1, 2].map(() => { let a = pt(), b = pt(); for (let i = 0; i < 6 && (a.distanceTo(b) < .22 || a.distanceTo(b) > .6); i++) b = pt(); return curve(a, b, .11, 32, 8, .008); }); }
@@ -802,7 +847,7 @@ async function boot() {
   // 带机位或房间的旧链接照常打开那个机位，其余直接进游戏
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.has('view') || h.has('room')) { playing = true; stage.classList.add('playing'); $('start').hidden = true; } else start('court');
-  window.__fps = { start, spawn, setThermal, shoot, vm, fire: v => firing = v, aim: setAim, mag: setMag, panel: togglePanel, reload, jump, swap, launch, get arc() { return arc; }, get arm() { return arm; }, get elf() { return elf; }, get W() { return W; }, get C() { return C; } };
+  window.__fps = { start, spawn, setThermal, shoot, vm, fire: v => firing = v, aim: setAim, mag: setMag, panel: togglePanel, reload, jump, swap, launch, cast, get arc() { return arc; }, get arm() { return arm; }, get elf() { return elf; }, get W() { return W; }, get C() { return C; } };
 }
 const wait = setInterval(() => {
   if (window.__H && window.liushi?.ready) { clearInterval(wait); boot().catch(e => { window.__fpsError = e.message; console.error(e); }); }
