@@ -365,7 +365,7 @@ html.hall-phone,html.hall-phone body{width:100%;height:100%;overflow:hidden;over
         if (window.__fps || l.classList.contains('error') || window.__fpsError) { clearInterval(timer); boot.remove(); }
       }, 100);
       try {
-        const [r] = await Promise.all([fetch(entries[0]), run('fps/fps.js?v=a790aff44e')]);
+        const [r] = await Promise.all([fetch(entries[0]), run('fps/fps.js?v=54684425d8')]);
         if (!r.ok) throw Error('引擎载入失败');
         let e = await r.text(); const at = e.lastIndexOf('window.liushi={'), tail = e.slice(at, at + 1500);
         const ctl = tail.match(/snapshot:\(\)=>([\w$]+)\.snapshot/)?.[1], world = tail.match(/image:\(\)=>\(([\w$]+)\.invalidate/)?.[1], three = e.match(/new ([\w$]+)\.InstancedBufferGeometry/)?.[1];
@@ -395,7 +395,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#14181
 #cross svg{display:block;transform:translate(-50%,-50%)}
 #scope{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .1s;--c:calc(50% + var(--x,0px)) calc(50% + var(--y,0px))}#scope.on{opacity:1}
 #scope svg{position:absolute;left:calc(50% + var(--x,0px));top:calc(50% + var(--y,0px));transform:translate(-50%,-50%) scale(var(--s,1));filter:drop-shadow(0 0 2.5px var(--ink))}
-#flash{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:#5ff3ef;mix-blend-mode:screen}
+#flash{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(circle var(--r,400px) at var(--x,50%) var(--y,50%),#8ffff4b0,#35d8d466 32%,#1aa8b02e 64%,#0000);mix-blend-mode:screen}
 #hud{position:absolute;inset:0;z-index:3;pointer-events:none;color:#f4f1e4}
 #hud button{pointer-events:auto;touch-action:manipulation;background:#101613b0;border:1px solid #f4f1e455;color:#f4f1e4;font-size:14px;min-height:44px;border-radius:22px;padding:0 16px}
 #hud button:active,#hud button.on{background:#d8512a;border-color:#ffd9a8}

@@ -149,7 +149,7 @@ function readGLB(buffer){
    set(36,neckGoal);set(35,goal);update();
    gx*=1-.92*ramp(dt,0,2)*(1-ramp(dt,3,6.5));gz*=1-.92*ramp(dt,0,2)*(1-ramp(dt,3,6.5));
   }
-  let pain=(h?1-ramp(dt,25,38):0)*(1-dead);
+  let pain=Math.max(p.daze||0,h?1-ramp(dt,25,38):0)*(1-dead);
   const blink=ramp(dt,0,2)*(1-ramp(dt,3,6.5))*(1-dead);
   const anger=(1-dead-pain)*(.42+.58*ramp(f,6,26));
   const weights=[anger,pain-blink,dead,blink,Math.max(0,gx),Math.max(0,-gx),gz,0];
@@ -486,4 +486,4 @@ function state(op,f,rig){
  return op.fn(f,rig)
 }
 
-return {maxHP,damage,life,readGLB,labels,profiles,paints,sphere,pick,burst,state,V}};
+return {maxHP,damage,life,moviePose,readGLB,labels,profiles,paints,sphere,pick,burst,state,V}};

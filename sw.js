@@ -1,4 +1,4 @@
-const version='1f75c1078947f6',prefix='liushi-hall-pages-',bucket=prefix+version;
+const version='ced97fb5a45ce0',prefix='liushi-hall-pages-',bucket=prefix+version;
 const scope=self.registration.scope,core=["assets/engine-8b3e3c6e7998.js", "index.html"],same=path=>new URL(path,scope).href;
 const isMirrored=path=>/^assets\/[^?]+\.(?:js|css|bin|webp|png)$/.test(path);
 const mirrorRoot=scope==='https://evelynnn0378.github.io/liushi-hall/'
@@ -46,7 +46,7 @@ async function ensureOffline(){
   await parallel(necessary,async url=>{
     const key=same(url);
     if(await cache.match(key))return;
-    const request=url==='index.html'?same('assets/offline-shell-627d6cccdc80.html'):key;
+    const request=url==='index.html'?same('assets/offline-shell-ee1e0d2109dd.html'):key;
     const response=await fetchAsset(new Request(request,{cache:'force-cache'}),url);
     if(!response.ok)throw Error('资源载入失败');
     await cache.put(key,response);

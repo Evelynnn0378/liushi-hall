@@ -170,11 +170,11 @@ async function buildElf() {
   box.position.set(SPOT[0], SPOT[2], -SPOT[1]); box.rotation.y = Math.atan2(2.76 - SPOT[0], 54.62 + SPOT[1]); box.scale.setScalar(TALL); W.scene.add(box);
   const show = (g, m) => { const o = new T.SkinnedMesh(g, m); o.bindMode = 'detached'; o.bind(rig.skeleton, new T.Matrix4()); o.frustumCulled = false; box.add(o); return o; };
   // 着色同原包（平涂两档明暗），整体亮度和冷暖跟着场景的天光走
-  const glow = { value: new T.Color(1, 1, 1) }, skin = new T.MeshBasicMaterial({ map, side: T.DoubleSide, vertexColors: true, toneMapped: false });
+  const glow = { value: new T.Color(1, 1, 1) }, white = { value: 0 }, skin = new T.MeshBasicMaterial({ map, side: T.DoubleSide, vertexColors: true, toneMapped: false });
   skin.onBeforeCompile = q => {
-    q.uniforms.glow = glow;
+    q.uniforms.glow = glow; q.uniforms.white = white;
     q.vertexShader = 'varying vec3 vShade; varying float vGate; attribute float gate;\n' + q.vertexShader.replace('#include <begin_vertex>', 'mat4 BS = skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW;\nvShade = normalize(normalMatrix * mat3(BS) * normal); vGate = gate;\n#include <begin_vertex>');
-    q.fragmentShader = `varying vec3 vShade; varying float vGate; uniform vec3 glow; vec3 raw;
+    q.fragmentShader = `varying vec3 vShade; varying float vGate; uniform vec3 glow; uniform float white; vec3 raw;
       vec3 spiritTone() {
         float l = dot(raw, vec3(.299, .587, .114)), s = (raw.r - raw.b) / max(raw.r, .01);
         float bare = smoothstep(.15, .185, s) * (1. - smoothstep(.36, .40, s)) * smoothstep(.50, .62, raw.r) * step(raw.b, raw.g) * step(.5, vGate);
@@ -183,7 +183,7 @@ async function buildElf() {
         return vec3(1., mix(cloth, .895, bare), .045);
       }\n` + q.fragmentShader.replace('#include <opaque_fragment>', `raw = pow(max(diffuseColor.rgb, 0.), vec3(1. / 2.2)); vec3 N = normalize(vShade); float l = dot(N, normalize(vec3(-.34, .84, .47)));
       float k = .74 + .17 * smoothstep(-.26, -.16, l) + .14 * smoothstep(.55, .72, l);
-      outgoingLight = (outgoingLight * vec3(1.02, 1.02, 1.06) * k * (.86 + .14 * smoothstep(0., .28, abs(N.z))) + vec3(.011, .014, .018)) * glow;
+      outgoingLight = (outgoingLight * vec3(1.02, 1.02, 1.06) * k * (.86 + .14 * smoothstep(0., .28, abs(N.z))) + vec3(.011, .014, .018)) * glow; outgoingLight = mix(outgoingLight, vec3(.72, .98, 1.) * (.86 + .14 * k), white);
       #include <opaque_fragment>`);
   };
   // 灵成像照电影 3:05–3:14：露出的皮肤黄，头发和衣服红，浅色布料和鞋偏橙。皮肤按「部位 + 贴图颜色」认，gate：1 可能露皮肤，2 五官，3 脚
@@ -209,7 +209,8 @@ async function buildElf() {
   // 血条：街机模式才有
   const bar = new T.Group(), strip = (w, h, c, z, o = 1) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: c, toneMapped: false, fog: false, transparent: o < 1, opacity: o })); m.position.z = z; bar.add(m); return m; };
   strip(.74, .085, 0x0c100e, 0, .75); const fill = strip(.70, .045, 0xd8512a, .004); bar.visible = false; W.scene.add(bar);
-  elf = { kit, rig, box, glow, fall, pools, shade, bar, fill, shots: [], ops: [], f: IDLE, drawn: -9, id: 0, hp: kit.maxHP, dead: 0, inv: new T.Matrix4(), tmp: new T.Matrix4(), at: new T.Vector3(...[SPOT[0], SPOT[2], -SPOT[1]]) };
+  const zapLight = new T.PointLight(0x7ffff2, 0, 26, 1.6); W.scene.add(zapLight);          // 落雷的光，一开始就放进场景，免得第一次落雷时卡一下
+  elf = { kit, rig, box, glow, white, zapLight, fall, pools, shade, bar, fill, shots: [], ops: [], f: IDLE, drawn: -9, id: 0, hp: kit.maxHP, dead: 0, inv: new T.Matrix4(), tmp: new T.Matrix4(), at: new T.Vector3(...[SPOT[0], SPOT[2], -SPOT[1]]) };
   poseElf(); W.invalidate(true);
 }
 // 倒地节奏照电影 2:04（最后一枪 124.40 秒，后背着地 124.87 秒，手脚停稳 125.40 秒）：把原动作的时间轴压到 0.18 秒反应、0.5 秒着地、1 秒停稳
@@ -219,8 +220,7 @@ function fall(zone, t) {
   return D + 20 + t;
 }
 function poseElf() {
-  const e = elf, { rig, kit } = e, end = e.dead ? e.shots.at(-1) : null; const zap = e.zap ? (performance.now() - e.zap) / 1000 : 9;
-  rig.rig(end ? end.f + fall(end.zone, e.f - end.f) : e.f, e.shots, zap < .3 ? p => { const j = 1 - zap / .3; for (const a of [p.L, p.R]) { a[0] += rnd(16) * j; a[2] += rnd(22) * j; a[5] += 30 * j; } p.body[4] += rnd(7) * j; p.body[6] += rnd(10) * j; p.body[7] += rnd(12) * j; } : e.bound ? p => boundPose(p, e.bound) : null); e.drawn = e.f; if (e.bound) wrapElf(e.bound);
+  const e = elf, { rig, kit } = e, end = e.dead ? e.shots.at(-1) : null; rig.rig(end ? end.f + fall(end.zone, e.f - end.f) : e.f, e.shots, e.stun || e.bound ? p => { if (e.stun) stunPose(p, e); if (e.bound) boundPose(p, e.bound); } : null); e.drawn = e.f; if (e.bound) wrapElf(e.bound);
   for (const o of e.pools) o.count = 0;
   e.ops = e.ops.filter(o => o.hi > e.f);
   for (const op of e.ops) { const st = kit.state(op, e.f, rig), o = e.pools[op.paint]; if (st && o.count < 700) o.setMatrixAt(o.count++, e.tmp.compose(...st)); }
@@ -230,12 +230,13 @@ function poseElf() {
 }
 function tickElf(dt) {
   const e = elf; if (!e) return; const cam = W.camera; e.f += dt * 30;
-  if (e.dead && performance.now() - e.dead > BACK * 1000) { e.shots = []; e.ops = []; e.f = IDLE; e.drawn = -9; e.hp = e.kit.maxHP; e.dead = 0; e.zap = 0; if (e.bound) freeElf(); }
-  const a = W.skyLight, b = W.sun, lit = n => 1.1 * (1 - Math.exp(-1.2 * (a.color[n] * a.intensity * .6 + b.color[n] * b.intensity * .5))); e.glow.value.setRGB(lit('r'), lit('g'), lit('b')); if (arc?.flash) e.glow.value.lerp(new T.Color(1.25, 1.75, 1.72), arc.flash * .8);
+  if (e.dead && performance.now() - e.dead > BACK * 1000) { e.shots = []; e.ops = []; e.f = IDLE; e.drawn = -9; e.hp = e.kit.maxHP; e.dead = 0; e.stun = null; if (e.bound) freeElf(); }
+  const a = W.skyLight, b = W.sun, lit = n => 1.1 * (1 - Math.exp(-1.2 * (a.color[n] * a.intensity * .6 + b.color[n] * b.intensity * .5))); e.glow.value.setRGB(lit('r'), lit('g'), lit('b')); if (arc?.flash) e.glow.value.lerp(new T.Color(1.25, 1.75, 1.72), arc.flash * .7 * (arc.near || 0)); e.white.value = arc?.white || 0;
   // 离得远、背对着、或只是站着呼吸时少算
   const far = cam.position.distanceTo(e.at), hurt = e.shots.length && e.f - e.shots.at(-1).f < 60;
   if (e.bound) e.bound.t += dt;
-  if (hurt || e.bound || (far < 90 && e.f - e.drawn > .95) || e.drawn < 0) poseElf();
+  if (e.stun && (e.stun.t += dt) > STUN + RISE) e.stun = null;
+  if (hurt || e.bound || e.stun || (far < 90 && e.f - e.drawn > .95) || e.drawn < 0) poseElf();
   e.bar.visible = !real && !e.dead && far < 90;
   if (e.bar.visible) {
     const top = e.rig.at(35).multiplyScalar(TALL).applyAxisAngle(cam.up, e.box.rotation.y).add(e.at), k = e.hp / e.kit.maxHP;
@@ -302,10 +303,10 @@ class Ribbon {                                                  // 一段闪电�
     for (let i = 0; i < n; i++) { uv[i * 4] = 0; uv[i * 4 + 2] = 1; uv[i * 4 + 1] = uv[i * 4 + 3] = .5; if (i < n - 1) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     this.g.setAttribute('position', new T.BufferAttribute(this.p, 3)); this.g.setAttribute('uv', new T.BufferAttribute(uv, 2)); this.g.setIndex(ix); this.m = new T.Mesh(this.g, mat); this.m.frustumCulled = false; this.m.visible = false;
   }
-  set(q, w, cam, near = 0) {
+  set(q, w, cam, near = 0, span = 1) {                          // span：带子越宽，方向要取得越平缓，不然会拧出刺来
     const d = new T.Vector3(), c = new T.Vector3(), s = new T.Vector3();
     for (let i = 0; i < this.n; i++) {
-      d.subVectors(q[Math.min(i + 1, this.n - 1)], q[Math.max(i - 1, 0)]); c.subVectors(q[i], cam); const far = c.length(); s.crossVectors(d, c).normalize().multiplyScalar(Math.max(typeof w === 'number' ? w : w(i / (this.n - 1)), far * near) / 2);
+      d.subVectors(q[Math.min(i + span, this.n - 1)], q[Math.max(i - span, 0)]); c.subVectors(q[i], cam); const far = c.length(); s.crossVectors(d, c).normalize().multiplyScalar(Math.max(typeof w === 'number' ? w : w(i / (this.n - 1)), far * near) / 2);
       this.p.set([q[i].x - s.x, q[i].y - s.y, q[i].z - s.z, q[i].x + s.x, q[i].y + s.y, q[i].z + s.z], i * 6);
     }
     this.g.attributes.position.needsUpdate = true; this.m.visible = true;
@@ -315,6 +316,12 @@ function jag(a, b, n, amp) {                                    // 中点位移�
   const q = Array(n + 1); q[0] = a.clone(); q[n] = b.clone();
   for (let s = n; s > 1; s /= 2, amp *= .56) for (let i = s / 2; i < n; i += s) q[i] = q[i - s / 2].clone().add(q[i + s / 2]).multiplyScalar(.5).add(new T.Vector3(rnd(amp), rnd(amp * .35), rnd(amp)));
   return q;
+}
+// 电影里的主干不是折线：几个大弯，圆滑相连，边上带一点毛刺
+function curve(a, b, amp, n = 64, k = 8, fuzz = .05) {
+  const q = jag(a, b, k, amp), c = new T.CatmullRomCurve3(q, false, 'centripetal'), out = []; let e = new T.Vector3();
+  for (let i = 0; i <= n; i++) { const p = c.getPoint(i / n); e.multiplyScalar(.55).add(new T.Vector3(rnd(fuzz), rnd(fuzz * .5), rnd(fuzz))); out.push(p.add(e.clone().multiplyScalar(Math.min(1, i / 4, (n - i) / 4)))); }
+  return out;
 }
 async function buildArc() {
   const [data, dd] = await Promise.all(['vm2.json', 'drone.json'].map(f => fetch(HERE + f + VER).then(r => { if (!r.ok) throw Error('武器2 载入失败'); return r.json(); })));
@@ -336,11 +343,14 @@ async function buildArc() {
   const J = elf.rig.geometry.attributes.skinIndex, Wt = elf.rig.geometry.attributes.skinWeight, trunk = [];
   for (let i = 0; i < J.count; i++) { let j = 0; for (let k = 1; k < 4; k++) if (Wt.getComponent(i, k) > Wt.getComponent(i, j)) j = k; if ([61, 62, 63, 36, 33, 60, 32, 59].includes(elf.rig.skin.joints[J.getComponent(i, j)])) trunk.push(i * 3); }
   // 雷
-  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 1; const g2 = cv.getContext('2d'), gr = g2.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, '#0000'); gr.addColorStop(.5, '#fff'); gr.addColorStop(1, '#0000'); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 1);
-  const flat = { side: T.DoubleSide, depthWrite: false }, mats = [plain(0x6ff4f0, { ...flat, map: new T.CanvasTexture(cv), transparent: true, opacity: .5, blending: T.AdditiveBlending }), plain(0x7df3ef, flat), plain(0xffffff, flat)];
-  const bolt = mats.map(m => new Ribbon(33, m)), side = Array.from({ length: 5 }, () => [new Ribbon(17, mats[1]), new Ribbon(17, mats[2])]); bolt.concat(...side).forEach((r, i) => { r.m.renderOrder = 5 + i % 3; W.scene.add(r.m); });
+  const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), I = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) I.data.set(f((x + .5) / w * 2 - 1, (y + .5) / h * 2 - 1).map(v => Math.max(0, Math.min(255, v * 255))), (y * w + x) * 4); g.putImageData(I, 0, 0); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+  const gauss = (x, w) => Math.exp(-((x / w) ** 2)), soft = tex(128, 1, x => { const v = (gauss(x, .36) - .0005) * (1 - x * x); return [v, v, v, 1]; });
+  const dot = tex(64, 64, (x, y) => { const d = Math.hypot(x, y), e = Math.max(0, 1 - d), c = 1 - step(.17, .27, d), h = gauss(d, .4) * .62 * step(0, .4, e); return [c * .34 + h * .10, c * .98 + h * .85, c * .95 + h * .83, 1]; });
+  const add = { side: T.DoubleSide, depthWrite: false, transparent: true, blending: T.AdditiveBlending }, flat = { side: T.DoubleSide, depthWrite: false };
+  const mats = [plain(0x1d9fa0, { ...add, map: soft }), plain(0x59fff6, { ...add, map: soft }), plain(0x86fbf4, flat), plain(0xf6ffff, flat)];
+  const bolt = mats.map(m => new Ribbon(130, m)), side = Array.from({ length: 6 }, () => [new Ribbon(33, mats[1]), new Ribbon(33, mats[3])]); bolt.forEach((r, i) => { r.m.renderOrder = 5 + i; W.scene.add(r.m); }); side.flat().forEach((r, i) => { r.m.renderOrder = 6 + i % 2 * 2; W.scene.add(r.m); });
   const many = (g, m, n) => { const o = new T.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; W.scene.add(o); return o; };
-  const rays = many(new T.BoxGeometry(1, 1, 1), plain(0xa9fbf6), 90), motes = many(new T.IcosahedronGeometry(1, 1), plain(0x9ff8f2), 150), bits = many(new T.TorusGeometry(.09, .006, 4, 7, 1.5), rope, 30), beams = many(new T.BoxGeometry(1, 1, 1), plain(0x7ef6f4), 26);
+  const sparks = many(new T.PlaneGeometry(1, 1), plain(0xffffff, { ...add, map: dot }), 520), bits = many(new T.TorusGeometry(.09, .006, 4, 7, 1.5), rope, 30), beams = many(new T.BoxGeometry(1, 1, 1), plain(0x7ef6f4), 26); sparks.setColorAt(0, new T.Color(1, 1, 1)); sparks.renderOrder = 9;
   const cd = document.createElement('canvas'); cd.width = cd.height = 64; const g3 = cd.getContext('2d'), g4 = g3.createRadialGradient(32, 32, 0, 32, 32, 32); g4.addColorStop(0, '#fff'); g4.addColorStop(.75, '#bbb'); g4.addColorStop(1, '#0000'); g3.fillStyle = g4; g3.fillRect(0, 0, 64, 64);
   const pool = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), plain(0xb9f06a, { map: new T.CanvasTexture(cd), transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); pool.visible = false; W.scene.add(pool);
   // 无人机：你的引雷无人机模型，转起来的桨照电影画成半透明圆盘
@@ -349,7 +359,7 @@ async function buildArc() {
     const o = new T.Group(); for (const [g, m] of geos) o.add(new T.Mesh(g, m)); for (const [x, z] of [[.21, 0], [-.21, 0], [0, .21], [0, -.21]]) { const k = new T.Mesh(disc, blur); k.position.set(x, .038, z); o.add(k); }
     o.scale.setScalar(3.6); o.rotation.y = i * 1.3; W.scene.add(o); return { o, home: new T.Vector3(...h), from: new T.Vector3(h[0] * 5, h[1] + 45, h[2] - 150), t: 0, seed: i * 2.1, tag: null, k: 0, was: new T.Vector3() };
   });
-  arc = { kick, glow, volleys, loops, body, trunk, bolt, side, rays, motes, bits, beams, pool, drones, dim, hot, charge: 1, age: 9, fx: [], tags: [], m4: new T.Matrix4(), q: new T.Quaternion(), hidden: new T.Matrix4().makeScale(0, 0, 0) };
+  arc = { kick, glow, volleys, loops, body, trunk, bolt, side, sparks, bits, beams, pool, drones, dim, hot, charge: 1, age: 9, fx: [], tags: [], m4: new T.Matrix4(), q: new T.Quaternion(), hidden: new T.Matrix4().makeScale(0, 0, 0) };
   W.invalidate(true);
 }
 function swap(n = arm === want ? 3 - arm : want) {              // 换枪：先放下，再举起另一把
@@ -412,23 +422,36 @@ function wrapElf(b) {                                          // 每一圈都�
     put3(c, P.clone().addScaledVector(n, .006 + w * .22), Q.sub(P), n); c.visible = true;
   });
 }
+// 触电眩晕，不扣血：全身绷直抽搐 → 单膝跪倒、垂着头打晃 → 照电影开头那段动作自己站起来
+const STUN = 4.2, RISE = 1.75;
+function stunPose(p, e) {
+  const s = e.stun, t = s.t, live = e.dead ? Math.max(0, 1 - (performance.now() - e.dead) / 350) : 1, k = Math.max(s.low, step(.24, .72, t)), up = step(0, 1, (t - STUN) / RISE), q = e.kit.moviePose(IDLE * Math.max(0, t - STUN) / RISE);
+  s.k = t < STUN ? k : 0; const w = k * live * (1 - step(.8, 1, up)), hold = w * (1 - up), j = live * Math.max(0, 1 - t / .42);
+  for (const n in q) if (Array.isArray(p[n]) && Array.isArray(q[n])) p[n].forEach((v, i) => p[n][i] = v + (q[n][i] - v) * w);
+  const B = p.body, T1 = t * 1.9, tw = live * hold * Math.exp(-((((t % .83) - .1) / .05) ** 2));      // 每隔 0.8 秒余电抽一下
+  B[4] += hold * 4 * Math.sin(T1) + rnd(5) * tw; B[5] += hold * 9 * Math.sin(T1 * .5 + 1); B[7] += hold * 9 * Math.sin(T1 + .8) + rnd(9) * tw; B[8] += hold * 16 * Math.sin(T1 * .5); B[9] += hold * 13 * Math.sin(T1 * .5 + 1.9);
+  for (const a of [p.L, p.R]) { a[0] += (18 + rnd(12)) * j + rnd(6) * tw; a[2] += rnd(20) * j + rnd(10) * tw; a[5] += 40 * j; }
+  B[4] -= 12 * j; B[5] += rnd(6) * j; B[6] += rnd(8) * j; B[7] -= (16 + rnd(9)) * j; p.daze = live * (1 - up);
+}
 function freeElf() { elf.bound = null; for (const c of arc.loops) c.m.visible = false; for (const c of arc.body) c.visible = false; elf.drawn = -9; }
 function strike(g) {
   const e = elf, P = g.elf ? e.rig.at(61).applyMatrix4(e.box.matrixWorld) : g.at.clone(), foot = P.clone().setY(g.elf ? e.at.y : floorAt(P.x, P.z)), dr = g.drone?.o.position.clone() || P.clone().add(new T.Vector3(1, 13, 1));
-  const kill = !e.dead && (g.elf || e.at.distanceTo(P) < 2.2);
+  const hit = !e.dead && (g.elf || e.at.distanceTo(P) < 2.2);
   if (g.v) quiet(g.v); if (g.elf) freeElf();
-  if (kill) { const s = Math.random() < .5 ? 1 : -1; e.shots = [2, 1, 0].map(k => ({ zone: 'chest', s, b: 61, o: [0, 0, .08], f: e.f - k * .01, angle: rnd(30), lateral: .6 })); e.hp = 0; e.dead = performance.now(); e.zap = performance.now(); e.drawn = -9; if (e.bound) freeElf(); }
+  if (hit) { if (e.bound) freeElf(); e.stun = { t: 0, low: e.stun?.k || 0 }; e.drawn = -9; }
   play('thunder', 1, .96 + Math.random() * .08);
-  const ray = Array.from({ length: 80 }, () => { const d = new T.Vector3(rnd(), rnd() * .75 + .3, rnd()).normalize(); return { d, v: 5 + Math.random() * 13, l: .12 + Math.random() * .5, w: .012 + Math.random() * .016, t0: Math.random() < .65 ? .09 : .17, life: .14 + Math.random() * .2 }; });
-  const mote = Array.from({ length: 140 }, () => ({ p: new T.Vector3(rnd(), rnd() * .8 + .45, rnd()).normalize().multiplyScalar(.5 + Math.random() ** .7 * 3.2), r: .012 + Math.random() ** 2 * .034, d: .1 + Math.random() * .12, life: .5 + Math.random() * .9, s: new T.Vector3(rnd(.5), .15 + rnd(.45), rnd(.5)) }));
+  const ray = Array.from({ length: 170 }, (_, i) => { const d = new T.Vector3(rnd(), rnd() * .8 + .28, rnd()).normalize(), z = Math.random() ** 3; return { d, r0: .15 + Math.random() * .5, v: 1.4 + Math.random() * 3.4 + z * 2, l: .07 + z * .85, w: .009 + Math.random() * .011, t0: i < 110 ? .085 + Math.random() * .03 : .19 + Math.random() * .03, life: .11 + Math.random() * .17 }; });
+  const mote = Array.from({ length: 230 }, () => ({ p: new T.Vector3(rnd(), rnd() * .8 + .42, rnd()).normalize().multiplyScalar(.35 + Math.random() ** .75 * 3.6), r: .014 + Math.random() ** 3 * .032, d: .13 + Math.random() * .16, life: .7 + Math.random() ** 1.5 * 1.5, s: new T.Vector3(rnd(.35), .1 + rnd(.3), rnd(.35)), h: Math.random() * 6 }));
   const bit = g.elf || g.v ? Array.from({ length: 26 }, () => ({ p: P.clone().add(new T.Vector3(rnd(.25), rnd(.3), rnd(.25))), v: new T.Vector3(rnd(3.4), 2.4 + Math.random() * 4.2, rnd(3.4)), a: new T.Vector3(rnd(), rnd(), rnd()).normalize(), w: rnd(9), s: .5 + Math.random() * .9 })) : [];
-  arc.fx.push({ t: 0, P, foot, dr, ray, mote, bit, step: -1 });
+  arc.fx.push({ t: 0, P, foot, dr, ray, mote, bit, step: -1, elf: hit });
 }
 const lamp = (cs, m) => { for (const c of cs) c.lamp.material = m; };
 let calm = null;                                              // 落雷时把整个场景的天光映成青色，结束后还原
-function tint(k) {
-  const a = W.skyLight, b = W.sun; $('flash').style.opacity = (k * .34).toFixed(3);
-  if (k > .004) { if (!calm) calm = { a: a.color.clone(), g: a.groundColor.clone(), i: a.intensity, b: b.color.clone(), j: b.intensity }; const c = new T.Color(.42, 1, .96); a.color.copy(calm.a).lerp(c, k * .8); a.groundColor.copy(calm.g).lerp(c, k * .6); a.intensity = calm.i * (1 + 1.9 * k); }
+function tint(k, at) {
+  const a = W.skyLight, L = elf.zapLight, fl = $('flash'), cam = W.camera; L.intensity = 72 * k; if (at) L.position.copy(at).add(new T.Vector3(0, .9, 0)).addScaledVector(new T.Vector3().subVectors(cam.position, at).setY(0).normalize(), .9);
+  let o = 0; if (at && k > .01) { const q = at.clone().project(cam), d = cam.position.distanceTo(at); if (q.z < 1) { o = k * .62; fl.style.setProperty('--x', (q.x * 50 + 50).toFixed(1) + '%'); fl.style.setProperty('--y', (50 - q.y * 50).toFixed(1) + '%'); fl.style.setProperty('--r', Math.round(Math.max(130, Math.min(900, 3600 / d))) + 'px'); } }
+  fl.style.opacity = o.toFixed(3);
+  if (k > .004) { if (!calm) calm = { a: a.color.clone(), g: a.groundColor.clone(), i: a.intensity }; const c = new T.Color(.42, 1, .96); a.color.copy(calm.a).lerp(c, k * .3); a.groundColor.copy(calm.g).lerp(c, k * .3); a.intensity = calm.i * (1 + .28 * k); }
   else if (calm) { a.color.copy(calm.a); a.groundColor.copy(calm.g); a.intensity = calm.i; calm = null; }
 }
 function tickArc(dt, now) {
@@ -446,28 +469,36 @@ function tickArc(dt, now) {
     if (g.t > STRIKE) { drop(g); strike(g); }
   }
   A.beams.count = nb; A.beams.instanceMatrix.needsUpdate = true;
-  // 雷和火花
-  let flash = 0, nr = 0, nm = 0, nc = 0, live = false, spot = 0;
+  // 雷和火花。节奏照电影：粗主雷（人亮成白影）→ 暗一下、火花炸开 → 第二道在地面分叉 → 第三道细的 → 光点悬着慢慢灭
+  let flash = 0, ns = 0, nc = 0, live = false, spot = 0, white = 0, arcs = 0, where = null; const X = V3(), Z = V3(), col = new T.Color(), one = V3(1, 1, 1);
+  const spark = (p, d, len, w, k) => { if (ns >= 520 || k <= 0) return; Z.subVectors(cam.position, p); const far = Z.length(); w = Math.max(w, far * .0016) * 4; if (d) { X.crossVectors(d, Z).normalize(); Z.crossVectors(X, d); M.makeBasis(X.multiplyScalar(w), d.clone().multiplyScalar(Math.max(w, len)), Z.normalize()).setPosition(p); } else M.compose(p, cam.quaternion, one.setScalar(w)); A.sparks.setMatrixAt(ns, M); A.sparks.setColorAt(ns++, col.setScalar(k)); };
   for (const f of A.fx) {
-    f.t += dt; const u = f.t, w = u < .10 ? 1 : u < .17 ? 0 : u < .27 ? .42 : u < .37 ? .16 : 0, n = Math.floor(u / .045);
-    flash = Math.max(flash, u < .06 ? 1 : u < .10 ? .6 : u < .17 ? .16 : u < .25 ? .5 : u < .37 ? .22 : u < .5 ? .22 * (1 - (u - .37) / .13) : 0);
+    f.t += dt; const u = f.t, w = u < .10 ? 1 : u < .17 ? 0 : u < .27 ? .42 : u < .37 ? .17 : 0, n = Math.floor(u / .05), fl = u < .1 ? 1 : u < .17 ? .1 : u < .25 ? .42 : u < .37 ? .2 : u < .55 ? .2 * (1 - (u - .37) / .18) : 0;
+    if (fl > flash) { flash = fl; where = f.P; } if (f.elf) white = Math.max(white, u < .1 ? .9 : u < .16 ? .45 : u < .26 ? .22 : 0);
     if (w) {
-      live = true; if (n !== f.step) {                                              // 每 0.045 秒换一次形状
-        f.step = n; const top = V3(f.dr.x + rnd(5), 110, f.dr.z + rnd(5)), rod = f.dr.clone().add(V3(0, .36, 0)), claw = f.dr.clone().add(V3(0, -.25, 0)); f.path = jag(top, rod, 16, 5).slice(0, 16).concat(jag(claw, w > .9 ? f.P : f.foot, 16, 1.5));
-        f.arcs = w < .9 ? A.side.map((_, i) => { const a0 = Math.random() * 6.3, r = .7 + Math.random() * 1.6, o = f.foot.clone(), b = o.clone().add(V3(Math.cos(a0) * r, .03, Math.sin(a0) * r)); if (i < 2) { const k = 22 + i * 3; return jag(f.path[k], b, 16, .9); } const q = jag(o.clone().add(V3(rnd(.3), .1, rnd(.3))), b, 16, .75), h = .3 + Math.random() * 1.2; q.forEach((p, j) => p.y += Math.sin(Math.PI * j / 16) * h); return q; }) : null;
+      live = true; if (n !== f.step) {                                              // 每 0.05 秒换一次形状
+        f.step = n; const top = V3(f.dr.x + rnd(6), 110, f.dr.z + rnd(6)), end = w > .9 ? f.P : f.foot, W1 = curve(top, f.dr, 4.5, 64, 8, .04), W2b = curve(f.dr, end, w > .9 ? .75 : 1.25, 65, 8, w > .9 ? .03 : .045); f.path = W1.slice(0, 64).concat(W2b); f.soft = f.path.map((_, i) => { const m = Math.min(9, i, f.path.length - 1 - i), a = V3(); for (let j = -m; j <= m; j++) a.add(f.path[i + j]); return a.multiplyScalar(1 / (2 * m + 1)); }); f.wob = Array.from({ length: 14 }, () => .72 + Math.random() * .5);
+        f.arcs = w < .9 ? A.side.map((_, i) => { const a0 = Math.random() * 6.3, r = .5 + Math.random() * 1.1, o = f.foot, b = V3(o.x + Math.cos(a0) * r, o.y + .03, o.z + Math.sin(a0) * r); if (i < (w > .3 ? 2 : 1)) return curve(f.path[112 + i * 7], b, .32, 32, 8, .02); if (i > (w > .3 ? 4 : 2)) return null; const h = .15 + Math.random() * .7, q = curve(V3(o.x + rnd(.2), o.y + .05, o.z + rnd(.2)), b, .4, 32, 8, .03); q.forEach((p, j) => p.y = Math.max(o.y + .02, p.y + Math.sin(Math.PI * j / 32) * h)); return q; }) : null;
       }
-      const wide = .30 * w, thin = s => wide * (s < .5 ? .75 : 1 - .35 * (s - .5) * 2); A.bolt[0].set(f.path, s => (wide * 6.5 + .4) * Math.min(1, (1 - s) / .16 + .06), cam.position); A.bolt[1].set(f.path, s => thin(s) * 1.5 + .02, cam.position, .003); A.bolt[2].set(f.path, thin, cam.position, .0016);
-      A.side.forEach(([a, b], i) => { if (f.arcs) { a.set(f.arcs[i], .032, cam.position, .0022); b.set(f.arcs[i], .014, cam.position, .001); } else a.m.visible = b.m.visible = false; });
+      const wide = .34 * w, thin = s => { const x = s * 12.99, i = Math.floor(x), v = f.wob[i] + (f.wob[i + 1] - f.wob[i]) * step(0, 1, x - i); return wide * v * (s < .5 ? .8 : 1.12 - .75 * step(.55, 1, s)); }, end = s => step(0, .05, 1 - s) * .85 + .15;
+      A.bolt[0].set(f.soft, s => (.7 + 3.8 * w) * end(s), cam.position, 0, 24); A.bolt[1].set(f.soft, s => (thin(s) * 4.4 + .1) * end(s), cam.position, .012, 9); A.bolt[2].set(f.path, s => thin(s) * 1.28 + .012, cam.position, .0032, 3); A.bolt[3].set(f.path, thin, cam.position, .0018, 3);
+      const q = f.arcs?.filter(Boolean) || []; for (; arcs < Math.min(6, q.length); arcs++) { A.side[arcs][0].set(q[arcs], s => .15 * (1 - .6 * s), cam.position, .009); A.side[arcs][1].set(q[arcs], s => .026 * (1 - .8 * s) + .003, cam.position, .0012); }
+      spark(f.P.clone().lerp(cam.position, .03), null, 0, w > .9 ? .42 : .12, .9 * Math.min(1, w * 1.6)); spark(f.dr, null, 0, .22 * (w > .9 ? 1.4 : .6), .8);
     }
-    if (u < .45) { spot = 1 - Math.max(0, u - .3) / .15; A.pool.position.copy(f.foot).setY(f.foot.y + .02); }
-    for (const r of f.ray) { const k = (u - r.t0) / r.life; if (k <= 0 || k >= 1 || nr >= 90) continue; const d = r.v * r.life * (1 - (1 - k) ** 2) * .5 + .25, l = r.l * Math.sin(Math.PI * Math.min(1, k + .15)); A.rays.setMatrixAt(nr++, M.compose(f.P.clone().addScaledVector(r.d, d), new T.Quaternion().setFromUnitVectors(UP, r.d), V3(r.w, Math.max(.001, l), r.w))); }
-    for (const m of f.mote) { const k = (u - m.d) / m.life; if (k <= 0 || k >= 1 || nm >= 150) continue; const s = m.r * (1 - k ** 3) * (.75 + .25 * Math.sin(u * 40 + m.d * 900)); A.motes.setMatrixAt(nm++, M.compose(f.P.clone().addScaledVector(m.p, Math.min(1, .35 + k * 2)).addScaledVector(m.s, k), Q0, V3(s, s, s))); }
+    if (u < .5) { spot = 1 - Math.max(0, u - .3) / .2; A.pool.position.copy(f.foot).setY(f.foot.y + .02); }
+    for (const r of f.ray) { const k = (u - r.t0) / r.life; if (k <= 0 || k >= 1) continue; const d = r.r0 + r.v * (1 - (1 - k) ** 2.4) * .8, p = f.P.clone().addScaledVector(r.d, d); if (p.y < f.foot.y + .02) continue; spark(p, r.d, r.l * 1.9 * (1 - k * .75), r.w * (1 - .4 * k), Math.min(1, (1 - k) * 2.5)); }
+    for (const m of f.mote) { const k = (u - m.d) / m.life; if (k <= 0 || k >= 1) continue; const p = f.P.clone().addScaledVector(m.p, .3 + .7 * (1 - (1 - Math.min(1, k * 2.6)) ** 3)).addScaledVector(m.s, k); p.x += Math.sin(u * 2 + m.h) * .05; if (p.y < f.foot.y + .02) p.y = f.foot.y + .02; spark(p, null, 0, m.r * (1 - k ** 4 * .6), (1 - k ** 3) * (.8 + .2 * Math.sin(u * 34 + m.h * 9))); }
     for (const b of f.bit) { if (nc >= 30 || u > 1.7) continue; b.v.y -= 5.5 * dt; b.v.multiplyScalar(1 - 1.2 * dt); b.p.addScaledVector(b.v, dt); if (b.p.y < f.foot.y + .01) { b.p.y = f.foot.y + .01; b.v.set(0, 0, 0); b.w = 0; } A.bits.setMatrixAt(nc++, M.compose(b.p, new T.Quaternion().setFromAxisAngle(b.a, b.w * u + b.s * 5), V3(b.s, b.s, b.s).multiplyScalar(u > 1.4 ? Math.max(.001, (1.7 - u) / .3) : 1))); }
   }
-  if (!live) for (const r of A.bolt.concat(...A.side)) r.m.visible = false;
-  A.rays.count = nr; A.motes.count = nm; A.bits.count = nc; for (const o of [A.rays, A.motes, A.bits]) o.instanceMatrix.needsUpdate = true;
-  A.pool.visible = spot > .01; if (A.pool.visible) { A.pool.material.opacity = .42 * spot * (.35 + flash); A.pool.scale.setScalar(1.9); }
-  A.fx = A.fx.filter(f => f.t < 1.8); A.flash = flash; tint(flash);
+  // 眩晕时身上窜的余电：从身体表面一点跳到另一点
+  const st = !e.dead && e.stun; if (st && st.t > .4 && st.t < STUN - .3 && st.t % .83 < .26) {
+    if (Math.floor(st.t / .05) !== st.n) { st.n = Math.floor(st.t / .05); const S = e.rig.skinned, mid = e.rig.at(62), pt = () => { const i = A.trunk[Math.random() * A.trunk.length | 0], p = V3(S[i], S[i + 1], S[i + 2]), o = p.clone().sub(mid); return p.addScaledVector(o.normalize(), .05).applyMatrix4(e.box.matrixWorld); }; st.q = [0, 1, 2].map(() => { let a = pt(), b = pt(); for (let i = 0; i < 6 && (a.distanceTo(b) < .22 || a.distanceTo(b) > .6); i++) b = pt(); return curve(a, b, .11, 32, 8, .008); }); }
+    for (const q of st.q) if (arcs < 6) { A.side[arcs][0].set(q, .10, cam.position, .008); A.side[arcs++][1].set(q, s => .017 * Math.sin(Math.PI * (s * .8 + .1)) + .003, cam.position, .0014); spark(q[32], null, 0, .012, .9); spark(q[0], null, 0, .009, .7); }
+  }
+  if (!live) for (const r of A.bolt) r.m.visible = false; for (let i = arcs; i < 6; i++) A.side[i][0].m.visible = A.side[i][1].m.visible = false;
+  A.sparks.count = ns; A.bits.count = nc; A.sparks.instanceMatrix.needsUpdate = A.sparks.instanceColor.needsUpdate = A.bits.instanceMatrix.needsUpdate = true;
+  A.pool.visible = spot > .01; if (A.pool.visible) { A.pool.material.opacity = .5 * spot * (.3 + flash); A.pool.scale.setScalar(2.3); }
+  A.fx = A.fx.filter(f => f.t < 2.6); A.flash = flash; A.white = white; A.near = where ? Math.max(0, 1 - e.at.distanceTo(where) / 7) : 0; tint(flash, where);
   // 无人机：平时在半空悬停；有人被标记，最近的一架飞到头顶
   for (const d of A.drones) {
     d.t += dt; const o = d.o, home = d.home.clone().add(V3(Math.sin(t * .23 + d.seed) * 2.4, Math.sin(t * .8 + d.seed) * .35, Math.cos(t * .19 + d.seed) * 2.4)); d.was.copy(o.position);
