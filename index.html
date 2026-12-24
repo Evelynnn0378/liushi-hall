@@ -365,7 +365,7 @@ html.hall-phone,html.hall-phone body{width:100%;height:100%;overflow:hidden;over
         if (window.__fps || l.classList.contains('error') || window.__fpsError) { clearInterval(timer); boot.remove(); }
       }, 100);
       try {
-        const [r] = await Promise.all([fetch(entries[0]), run('fps/fps.js?v=7649fd1859')]);
+        const [r] = await Promise.all([fetch(entries[0]), run('fps/fps.js?v=766e24d616')]);
         if (!r.ok) throw Error('引擎载入失败');
         let e = await r.text(); const at = e.lastIndexOf('window.liushi={'), tail = e.slice(at, at + 1500);
         const ctl = tail.match(/snapshot:\(\)=>([\w$]+)\.snapshot/)?.[1], world = tail.match(/image:\(\)=>\(([\w$]+)\.invalidate/)?.[1], three = e.match(/new ([\w$]+)\.InstancedBufferGeometry/)?.[1];

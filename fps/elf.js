@@ -2,7 +2,7 @@
 window.__elfKit=T=>{
 // Editable game balance, independent of the skinned mesh.
 const maxHP=100;
-const damage=Object.freeze({head:65,chest:40,stomach:30,arm:20,forearm:12,hand:6,thigh:18,shin:12,foot:6});
+const damage=Object.freeze({head:100,chest:45,stomach:35,arm:25,forearm:20,hand:15,thigh:30,shin:20,foot:15});
 function life(shots,frame=Infinity){
  let hp=maxHP,hit=null,fatal=null,count=0,loss=0;
  for(let h of shots){
